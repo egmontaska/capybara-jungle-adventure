@@ -1,0 +1,4744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Capybara Jungle Adventure</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #87ceeb; font-family: Arial, sans-serif; }
+  #hud {
+    position: absolute; top: 12px; left: 12px; color: #fff;
+    background: rgba(0,0,0,0.45); padding: 10px 14px; border-radius: 10px;
+    font-size: 16px; line-height: 1.5; pointer-events: none;
+    text-shadow: 1px 1px 2px #000;
+  }
+  #hud b { color: #ffd54a; }
+  #title {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    color: #fff; background: rgba(46, 125, 50, 0.75);
+    padding: 8px 18px; border-radius: 14px;
+    font-size: 22px; font-weight: bold; letter-spacing: 1px;
+    text-shadow: 2px 2px 3px #000; pointer-events: none;
+  }
+  #achv {
+    position: absolute; top: 12px; right: 12px; color: #fff;
+    background: rgba(0,0,0,0.45); padding: 10px 14px; border-radius: 10px;
+    font-size: 14px; line-height: 1.4; pointer-events: none;
+    text-shadow: 1px 1px 2px #000; max-width: 220px;
+  }
+  #achv h3 { font-size: 15px; margin-bottom: 4px; color: #ffd54a; }
+  #achv .row { opacity: 0.4; }
+  #achv .row.got { opacity: 1; color: #a5ff88; }
+  #toast {
+    position: absolute; top: 90px; left: 50%; transform: translateX(-50%) translateY(-20px);
+    background: rgba(255, 193, 7, 0.95); color: #402800;
+    padding: 14px 22px; border-radius: 14px;
+    font-size: 20px; font-weight: bold;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    opacity: 0; transition: opacity 0.4s, transform 0.4s;
+    pointer-events: none; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #wardrobe {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: rgba(40, 20, 10, 0.92); color: #fff;
+    padding: 14px 18px; border-radius: 14px;
+    border: 3px solid #c89858;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+    font-size: 14px; display: none; max-width: 92%;
+  }
+  #wardrobe h3 { color: #ffd54a; margin-bottom: 8px; text-align: center; font-size: 17px; }
+  #wardrobe .section { margin: 6px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  #wardrobe .section > .label { min-width: 62px; font-weight: bold; color: #ffd54a; }
+  #wardrobe button {
+    background: #5d3a1a; color: #fff; border: 2px solid #a07040; border-radius: 10px;
+    padding: 6px 10px; font-size: 13px; cursor: pointer; font-weight: bold;
+  }
+  #wardrobe button:hover { background: #7a5028; }
+  #wardrobe button.active { background: #ffd54a; color: #402800; border-color: #fff; }
+  #wardrobe .hint { font-size: 11px; color: #ffc; opacity: 0.8; text-align: center; margin-top: 6px; }
+  #wardrobe .color-section { margin: 8px 0 4px; }
+  #wardrobe .color-section .label { font-weight: bold; color: #ffd54a; margin-bottom: 6px; }
+  #wardrobe .color-swatches { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .color-swatch {
+    width: 36px; height: 36px; border-radius: 50%; border: 3px solid #5d3a1a;
+    cursor: pointer; transition: transform 0.15s, border-color 0.15s;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+  .color-swatch:hover { transform: scale(1.2); border-color: #ffd54a; }
+  .color-swatch.active { border-color: #fff; transform: scale(1.15); box-shadow: 0 0 10px rgba(255,213,74,0.7); }
+  #scene-label {
+    position: absolute; bottom: 16px; right: 16px; color: #fff;
+    background: rgba(0,0,0,0.45); padding: 8px 14px; border-radius: 10px;
+    font-size: 14px; pointer-events: none;
+    text-shadow: 1px 1px 2px #000; transition: opacity 0.4s;
+  }
+  #cave-hint {
+    position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%);
+    color: #fff; background: rgba(80, 40, 120, 0.85);
+    padding: 10px 18px; border-radius: 12px;
+    font-size: 16px; font-weight: bold;
+    text-shadow: 1px 1px 2px #000; pointer-events: none;
+    opacity: 0; transition: opacity 0.4s;
+    white-space: nowrap;
+  }
+  #cave-hint.show { opacity: 1; }
+  #cave-inv {
+    position: absolute; bottom: 16px; left: 16px; color: #fff;
+    background: rgba(40, 20, 60, 0.82); padding: 10px 14px; border-radius: 12px;
+    font-size: 15px; line-height: 1.6; pointer-events: none;
+    text-shadow: 1px 1px 2px #000; border: 2px solid rgba(180, 120, 255, 0.4);
+    opacity: 0; transition: opacity 0.4s;
+  }
+  #cave-inv.show { opacity: 1; }
+  #cave-inv h4 { font-size: 14px; margin-bottom: 4px; color: #e8b0ff; }
+  #cave-inv .inv-row { display: flex; align-items: center; gap: 6px; }
+  #cave-inv .inv-icon { font-size: 18px; }
+  #cave-inv .inv-count { color: #ffd54a; font-weight: bold; }
+  #arctic-inv {
+    position: absolute; bottom: 16px; left: 16px; color: #fff;
+    background: rgba(20, 40, 80, 0.82); padding: 10px 14px; border-radius: 12px;
+    font-size: 15px; line-height: 1.6; pointer-events: none;
+    text-shadow: 1px 1px 2px #000; border: 2px solid rgba(136, 200, 255, 0.4);
+    opacity: 0; transition: opacity 0.4s;
+  }
+  #arctic-inv.show { opacity: 1; }
+  #arctic-inv h4 { font-size: 14px; margin-bottom: 4px; color: #88ccff; }
+  #arctic-inv .inv-row { display: flex; align-items: center; gap: 6px; }
+  #arctic-inv .inv-icon { font-size: 18px; }
+  #arctic-inv .inv-count { color: #ffd54a; font-weight: bold; }
+  #desert-inv {
+    position: absolute; bottom: 16px; left: 16px; color: #fff;
+    background: rgba(120, 70, 20, 0.82); padding: 10px 14px; border-radius: 12px;
+    font-size: 15px; line-height: 1.6; pointer-events: none;
+    text-shadow: 1px 1px 2px #000; border: 2px solid rgba(255, 180, 60, 0.5);
+    opacity: 0; transition: opacity 0.4s;
+  }
+  #desert-inv.show { opacity: 1; }
+  #desert-inv h4 { font-size: 14px; margin-bottom: 4px; color: #ffaa44; }
+  #desert-inv .inv-row { display: flex; align-items: center; gap: 6px; }
+  #desert-inv .inv-icon { font-size: 18px; }
+  #desert-inv .inv-count { color: #ffd54a; font-weight: bold; }
+  #transition-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(ellipse at center, #2a1050 0%, #0a0020 50%, #000 100%);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.7s ease-in-out; z-index: 999;
+    overflow: hidden;
+  }
+  #transition-overlay.fade { opacity: 1; }
+  #transition-overlay .sparkle {
+    position: absolute; width: 6px; height: 6px; border-radius: 50%;
+    background: radial-gradient(circle, #fff 0%, #c8a0ff 40%, transparent 70%);
+    animation: sparkleFloat 1.4s ease-in-out forwards;
+    pointer-events: none;
+  }
+  @keyframes sparkleFloat {
+    0% { opacity: 0; transform: translateY(0) scale(0.3); }
+    30% { opacity: 1; transform: translateY(-30px) scale(1.2); }
+    70% { opacity: 0.8; transform: translateY(-80px) scale(1); }
+    100% { opacity: 0; transform: translateY(-120px) scale(0.2); }
+  }
+  #transition-text {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    color: #e8d0ff; font-family: 'Comic Sans MS', cursive, sans-serif;
+    font-size: 28px; font-weight: bold; text-shadow: 0 0 20px #a060ff, 0 0 40px #6030a0;
+    z-index: 1000; opacity: 0; pointer-events: none;
+    transition: opacity 0.4s ease-in-out;
+    letter-spacing: 2px;
+  }
+  #transition-text.show { opacity: 1; }
+
+  /* ===== Coming Soon Overlay (placeholder worlds) ===== */
+  #coming-soon-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.85);
+    display: none; z-index: 998;
+    flex-direction: column; align-items: center; justify-content: center;
+    font-family: 'Comic Sans MS', cursive, sans-serif; color: #fff;
+  }
+  #coming-soon-overlay.show { display: flex; }
+  #coming-soon-overlay .cs-icon { font-size: 72px; margin-bottom: 16px; }
+  #coming-soon-overlay .cs-title {
+    font-size: 36px; font-weight: bold; margin-bottom: 12px;
+    text-shadow: 0 0 20px currentColor;
+  }
+  #coming-soon-overlay .cs-msg {
+    font-size: 18px; opacity: 0.8; margin-bottom: 24px;
+  }
+  #coming-soon-overlay .cs-back {
+    background: rgba(255,255,255,0.15); color: #fff;
+    border: 2px solid rgba(255,255,255,0.4); border-radius: 14px;
+    padding: 12px 28px; font-size: 18px; cursor: pointer;
+    font-family: 'Comic Sans MS', cursive, sans-serif;
+    transition: background 0.3s;
+  }
+  #coming-soon-overlay .cs-back:hover { background: rgba(255,255,255,0.3); }
+
+  /* ===== Pizza Quest UI ===== */
+  #baker-speech {
+    position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
+    background: rgba(60, 30, 10, 0.92); color: #fff;
+    padding: 14px 22px; border-radius: 16px;
+    border: 3px solid #e8a040;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    font-size: 16px; font-family: 'Comic Sans MS', cursive, sans-serif;
+    max-width: 420px; text-align: center;
+    display: none; pointer-events: none;
+    z-index: 50;
+  }
+  #baker-speech .baker-name {
+    color: #ffd54a; font-weight: bold; font-size: 17px;
+    display: block; margin-bottom: 6px;
+  }
+  #baker-speech .baker-msg { line-height: 1.5; }
+  #baker-hint {
+    position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%);
+    color: #fff; background: rgba(180, 80, 20, 0.85);
+    padding: 10px 18px; border-radius: 12px;
+    font-size: 16px; font-weight: bold;
+    text-shadow: 1px 1px 2px #000; pointer-events: none;
+    opacity: 0; transition: opacity 0.4s;
+    white-space: nowrap; z-index: 40;
+  }
+  #baker-hint.show { opacity: 1; }
+  #quest-panel {
+    position: absolute; top: 90px; left: 12px;
+    background: rgba(60, 30, 10, 0.88); color: #fff;
+    padding: 12px 16px; border-radius: 12px;
+    border: 2px solid #e8a040;
+    font-size: 14px; line-height: 1.6;
+    display: none; pointer-events: none;
+    text-shadow: 1px 1px 2px #000;
+    max-width: 210px; z-index: 30;
+  }
+  #quest-panel h3 {
+    font-size: 15px; color: #ffd54a; margin-bottom: 6px;
+    font-family: 'Comic Sans MS', cursive, sans-serif;
+  }
+  #quest-panel .ingr-row {
+    display: flex; align-items: center; gap: 6px;
+    padding: 2px 0; opacity: 0.5;
+  }
+  #quest-panel .ingr-row.collected { opacity: 1; color: #a5ff88; }
+  #quest-panel .ingr-icon { font-size: 18px; }
+  #quest-panel .ingr-check { color: #a5ff88; font-weight: bold; }
+  #quest-panel .quest-hint {
+    font-size: 11px; color: #ffc; opacity: 0.7;
+    margin-top: 8px; font-style: italic;
+  }
+  #baking-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.6);
+    display: none; z-index: 900;
+    justify-content: center; align-items: center;
+    flex-direction: column;
+  }
+  #baking-overlay.active { display: flex; }
+  #baking-text {
+    color: #ffd54a; font-family: 'Comic Sans MS', cursive, sans-serif;
+    font-size: 32px; font-weight: bold;
+    text-shadow: 0 0 20px #ff8800, 0 0 40px #cc4400;
+    animation: bakePulse 0.8s ease-in-out infinite alternate;
+  }
+  @keyframes bakePulse {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.08); }
+  }
+  #baking-emoji {
+    font-size: 64px; margin-bottom: 16px;
+    animation: bakeSpin 1.2s ease-in-out infinite;
+  }
+  @keyframes bakeSpin {
+    0% { transform: rotate(-8deg) scale(1); }
+    50% { transform: rotate(8deg) scale(1.1); }
+    100% { transform: rotate(-8deg) scale(1); }
+  }
+  #pizza-reward {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    display: none; z-index: 950;
+    text-align: center;
+  }
+  #pizza-reward.active { display: block; }
+  #pizza-reward .pizza-big {
+    font-size: 100px;
+    animation: pizzaBounce 0.6s ease-out;
+  }
+  @keyframes pizzaBounce {
+    0% { transform: scale(0) rotate(-30deg); }
+    60% { transform: scale(1.2) rotate(10deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+  #pizza-reward .pizza-text {
+    color: #ffd54a; font-family: 'Comic Sans MS', cursive, sans-serif;
+    font-size: 28px; font-weight: bold;
+    text-shadow: 0 0 15px #ff8800, 2px 2px 4px #000;
+    margin-top: 10px;
+  }
+  #pizza-reward .pizza-points {
+    color: #a5ff88; font-family: 'Comic Sans MS', cursive, sans-serif;
+    font-size: 22px; font-weight: bold;
+    text-shadow: 2px 2px 4px #000;
+    margin-top: 6px;
+  }
+
+  /* ===== Baby Capybara Pizza Delivery ===== */
+  #pizza-carry-indicator {
+    position: fixed; top: 12px; right: 12px;
+    background: rgba(0,0,0,0.65); border-radius: 16px;
+    padding: 10px 18px; display: none; z-index: 200;
+    font-family: 'Comic Sans MS', cursive, sans-serif;
+    color: #ffd54a; font-size: 20px; font-weight: bold;
+    text-shadow: 0 0 10px #ff8800;
+    border: 2px solid #ff8800;
+    animation: carryPulse 1.5s ease-in-out infinite alternate;
+  }
+  #pizza-carry-indicator.active { display: flex; align-items: center; gap: 8px; }
+  @keyframes carryPulse {
+    0% { box-shadow: 0 0 8px rgba(255,136,0,0.3); }
+    100% { box-shadow: 0 0 20px rgba(255,136,0,0.7); }
+  }
+  #baby-capy-hint {
+    position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%);
+    background: rgba(255,182,193,0.85); color: #6b2040;
+    font-family: 'Comic Sans MS', cursive, sans-serif;
+    font-size: 20px; font-weight: bold; padding: 10px 24px;
+    border-radius: 20px; display: none; z-index: 200;
+    border: 2px solid #ff69b4;
+    text-shadow: 0 1px 2px rgba(255,255,255,0.5);
+  }
+  #baby-capy-hint.show { display: block; }
+  #pizza-feast-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5); display: none; z-index: 950;
+    justify-content: center; align-items: center; flex-direction: column;
+  }
+  #pizza-feast-overlay.active { display: flex; }
+  #feast-text {
+    color: #ffb6c1; font-family: 'Comic Sans MS', cursive, sans-serif;
+    font-size: 36px; font-weight: bold;
+    text-shadow: 0 0 20px #ff69b4, 0 0 40px #ff1493;
+    margin-bottom: 10px;
+  }
+  #feast-emoji {
+    font-size: 60px; margin-bottom: 12px;
+    animation: feastBounce 0.8s ease-in-out infinite alternate;
+  }
+  @keyframes feastBounce {
+    0% { transform: scale(1) translateY(0); }
+    100% { transform: scale(1.1) translateY(-8px); }
+  }
+  #feast-sub {
+    color: #a5ff88; font-family: 'Comic Sans MS', cursive, sans-serif;
+    font-size: 22px; font-weight: bold;
+    text-shadow: 2px 2px 4px #000; margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div id="title">Capybara Jungle Adventure</div>
+<div id="hud">
+  <div><b>Move:</b> W A S D or Arrow Keys</div>
+  <div><b>Jump:</b> Space</div>
+  <div><b>Camera:</b> Q E</div>
+  <div><b>Talk:</b> F</div>
+</div>
+<div id="achv">
+  <h3>Achievements <span id="achv-count">0/14</span></h3>
+  <div class="row" id="a-jump">- First Jump</div>
+  <div class="row" id="a-turtle">- Ride a Turtle</div>
+  <div class="row" id="a-tree">- Hug a Tree</div>
+  <div class="row" id="a-swim">- Go Swimming</div>
+  <div class="row" id="a-friend">- Meet a Friend</div>
+  <div class="row" id="a-cave">- Cave Explorer</div>
+  <div class="row" id="a-collector">- Cave Collector</div>
+  <div class="row" id="a-hoarder">- Cave Hoarder</div>
+  <div class="row" id="a-arctic">- Arctic Explorer</div>
+  <div class="row" id="a-frostcollector">- Frost Collector</div>
+  <div class="row" id="a-pizza">- Pizza Chef</div>
+  <div class="row" id="a-pizzaparty">- Pizza Party</div>
+  <div class="row" id="a-desertCollector">- Desert Collector</div>
+  <div class="row" id="a-desertHoarder">- Desert Hoarder</div>
+</div>
+<div id="toast"></div>
+<div id="scene-label">Jungle</div>
+<div id="cave-hint"></div>
+<div id="cave-inv">
+  <h4>Cave Treasures</h4>
+  <div class="inv-row"><span class="inv-icon">🍄</span> Mushrooms: <span class="inv-count" id="inv-mush">0</span></div>
+  <div class="inv-row"><span class="inv-icon">💎</span> Crystals: <span class="inv-count" id="inv-crys">0</span></div>
+</div>
+<div id="arctic-inv">
+  <h4>Arctic Treasures</h4>
+  <div class="inv-row"><span class="inv-icon">❄️</span> Snowflakes: <span class="inv-count" id="inv-snow">0</span></div>
+<div id="desert-inv">
+  <h4>Desert Treasures</h4>
+  <div class="inv-row"><span class="inv-icon">🪲</span> Scarabs: <span class="inv-count" id="inv-scarab">0</span></div>
+  <div class="inv-row"><span class="inv-icon">💎</span> Gems: <span class="inv-count" id="inv-gem">0</span></div>
+  <div class="inv-row"><span class="inv-icon">💧</span> Water: <span class="inv-count" id="inv-water">0</span></div>
+</div>
+  <div class="inv-row"><span class="inv-icon">🐟</span> Frozen Fish: <span class="inv-count" id="inv-fish">0</span></div>
+</div>
+<div id="transition-overlay"></div>
+<div id="transition-text"></div>
+<div id="wardrobe">
+  <h3>Dress Up Your Capybara!</h3>
+  <div class="section">
+    <div class="label">Hat:</div>
+    <button class="outfit-btn active" data-slot="hat" data-id="none">None</button>
+    <button class="outfit-btn" data-slot="hat" data-id="trucker">Trucker</button>
+    <button class="outfit-btn" data-slot="hat" data-id="witch">Witch</button>
+    <button class="outfit-btn" data-slot="hat" data-id="crown">Crown</button>
+    <button class="outfit-btn" data-slot="hat" data-id="banana">Banana</button>
+  </div>
+  <div class="section">
+    <div class="label">Shoes:</div>
+    <button class="outfit-btn active" data-slot="shoes" data-id="none">None</button>
+    <button class="outfit-btn" data-slot="shoes" data-id="sneakers">Sneakers</button>
+    <button class="outfit-btn" data-slot="shoes" data-id="heels">High Heels</button>
+    <button class="outfit-btn" data-slot="shoes" data-id="boots">Boots</button>
+  </div>
+  <div class="section">
+    <div class="label">Clothes:</div>
+    <button class="outfit-btn active" data-slot="clothes" data-id="none">None</button>
+    <button class="outfit-btn" data-slot="clothes" data-id="cape">Superman Cape</button>
+    <button class="outfit-btn" data-slot="clothes" data-id="spidey">Spider Suit</button>
+    <button class="outfit-btn" data-slot="clothes" data-id="xmas">Xmas Sweater</button>
+  </div>
+  <div class="color-section">
+    <div class="label">Color:</div>
+    <div class="color-swatches" id="color-swatches"></div>
+  </div>
+  <div class="hint">Walk away from the wardrobe to close.</div>
+</div>
+
+<div id="coming-soon-overlay">
+  <div class="cs-icon"></div>
+  <div class="cs-title"></div>
+  <div class="cs-msg">This world is still being built!</div>
+  <button class="cs-back" onclick="returnToCaveFromPlaceholder()">Return to Cave</button>
+</div>
+<div id="baker-speech">
+  <span class="baker-name">Chef Cappy</span>
+  <span class="baker-msg"></span>
+</div>
+<div id="baker-hint"></div>
+<div id="quest-panel">
+  <h3>Pizza Quest</h3>
+  <div id="quest-ingredients"></div>
+  <div class="quest-hint">Explore the jungle to find ingredients!</div>
+</div>
+<div id="baking-overlay">
+  <div id="baking-emoji">&#127850;</div>
+  <div id="baking-text">Baking your pizza...</div>
+</div>
+<div id="pizza-reward">
+  <div class="pizza-big">&#127829;</div>
+  <div class="pizza-text">Pizza is ready!</div>
+  <div class="pizza-points">Take it to the baby capybaras!</div>
+</div>
+<div id="pizza-carry-indicator">
+  <span>&#127829;</span> <span>Carrying Pizza!</span>
+</div>
+<div id="baby-capy-hint"></div>
+<div id="pizza-feast-overlay">
+  <div id="feast-emoji">&#127829;&#128055;&#128055;</div>
+  <div id="feast-text">Pizza Party!</div>
+  <div id="feast-sub">You shared pizza with the baby capybaras!</div>
+</div>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ===== Scene, Camera, Renderer =====
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9ed8f5);
+scene.fog = new THREE.Fog(0x9ed8f5, 80, 260);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 800);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ===== Lights =====
+const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+sun.position.set(40, 80, 30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -80;
+sun.shadow.camera.right = 80;
+sun.shadow.camera.top = 80;
+sun.shadow.camera.bottom = -80;
+scene.add(sun);
+scene.add(new THREE.AmbientLight(0xb8d8b8, 0.55));
+scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x335522, 0.4));
+
+// ===== Helpers =====
+function rand(a, b) { return a + Math.random() * (b - a); }
+
+// ===== Ground =====
+const WORLD = 100;
+const groundGeo = new THREE.PlaneGeometry(WORLD * 2, WORLD * 2, 80, 80);
+const gpos = groundGeo.attributes.position;
+for (let i = 0; i < gpos.count; i++) {
+  const x = gpos.getX(i), y = gpos.getY(i);
+  gpos.setZ(i, Math.sin(x * 0.15) * 0.4 + Math.cos(y * 0.18) * 0.3);
+}
+groundGeo.computeVertexNormals();
+const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ color: 0x3d7a33 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Dirt patches
+for (let i = 0; i < 20; i++) {
+  const patch = new THREE.Mesh(
+    new THREE.CircleGeometry(2 + Math.random() * 3, 16),
+    new THREE.MeshStandardMaterial({ color: 0x8b6a3a })
+  );
+  patch.rotation.x = -Math.PI / 2;
+  patch.position.set(rand(-80, 80), 0.02, rand(-80, 80));
+  patch.receiveShadow = true;
+  scene.add(patch);
+}
+
+const colliders = [];
+
+// ===== Water (pond) =====
+const POND = { x: 38, z: -30, r: 15, level: 0.2 };
+const water = new THREE.Mesh(
+  new THREE.CircleGeometry(POND.r, 36),
+  new THREE.MeshStandardMaterial({
+    color: 0x3a80c0, transparent: true, opacity: 0.78,
+    roughness: 0.25, metalness: 0.2,
+  })
+);
+water.rotation.x = -Math.PI / 2;
+water.position.set(POND.x, POND.level, POND.z);
+water.receiveShadow = true;
+scene.add(water);
+
+const sand = new THREE.Mesh(
+  new THREE.RingGeometry(POND.r, POND.r + 2.5, 36),
+  new THREE.MeshStandardMaterial({ color: 0xdcc28b })
+);
+sand.rotation.x = -Math.PI / 2;
+sand.position.set(POND.x, 0.04, POND.z);
+sand.receiveShadow = true;
+scene.add(sand);
+
+for (let i = 0; i < 5; i++) {
+  const a = Math.random() * Math.PI * 2;
+  const r = rand(2, POND.r - 2);
+  const pad = new THREE.Mesh(
+    new THREE.CircleGeometry(0.6 + Math.random() * 0.4, 10),
+    new THREE.MeshStandardMaterial({ color: 0x2f8a3a })
+  );
+  pad.rotation.x = -Math.PI / 2;
+  pad.position.set(POND.x + Math.cos(a) * r, POND.level + 0.02, POND.z + Math.sin(a) * r);
+  scene.add(pad);
+}
+
+function inWater(x, z) {
+  return Math.hypot(x - POND.x, z - POND.z) < POND.r - 0.5;
+}
+
+// ===== Trees =====
+function makeTree(x, z) {
+  const tree = new THREE.Group();
+  const trunkH = rand(4, 7);
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.4, 0.55, trunkH, 8),
+    new THREE.MeshStandardMaterial({ color: 0x6b4423 })
+  );
+  trunk.position.y = trunkH / 2;
+  trunk.castShadow = true;
+  trunk.receiveShadow = true;
+  tree.add(trunk);
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f8a3a });
+  const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x3fa84a });
+  for (let i = 0; i < 3; i++) {
+    const r = rand(1.6, 2.6);
+    const ball = new THREE.Mesh(
+      new THREE.SphereGeometry(r, 10, 8),
+      i % 2 === 0 ? leafMat : leafMat2
+    );
+    ball.position.set(rand(-0.6, 0.6), trunkH + rand(-0.3, 1.2), rand(-0.6, 0.6));
+    ball.castShadow = true;
+    tree.add(ball);
+  }
+  tree.position.set(x, 0, z);
+  scene.add(tree);
+  colliders.push({ x, z, r: 1.1, kind: 'tree' });
+  return tree;
+}
+function makePalm(x, z) {
+  const palm = new THREE.Group();
+  const trunkH = rand(6, 9);
+  const seg = 6;
+  for (let i = 0; i < seg; i++) {
+    const part = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.25, 0.3, trunkH / seg, 8),
+      new THREE.MeshStandardMaterial({ color: 0x8a6a45 })
+    );
+    part.position.y = (i + 0.5) * (trunkH / seg);
+    part.rotation.z = (i - seg / 2) * 0.04;
+    part.castShadow = true;
+    palm.add(part);
+  }
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2aa54a, side: THREE.DoubleSide });
+  for (let i = 0; i < 7; i++) {
+    const leaf = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.9), leafMat);
+    leaf.position.y = trunkH;
+    leaf.rotation.y = (i / 7) * Math.PI * 2;
+    leaf.rotation.z = -0.35;
+    leaf.translateX(1.7);
+    leaf.castShadow = true;
+    palm.add(leaf);
+  }
+  palm.position.set(x, 0, z);
+  scene.add(palm);
+  colliders.push({ x, z, r: 0.9, kind: 'tree' });
+}
+
+function awayFromPond(x, z, pad = 2) {
+  return Math.hypot(x - POND.x, z - POND.z) > POND.r + pad;
+}
+for (let i = 0; i < 55; i++) {
+  const x = rand(-85, 85), z = rand(-85, 85);
+  if (Math.hypot(x, z) < 6) continue;
+  if (!awayFromPond(x, z)) continue;
+  makeTree(x, z);
+}
+for (let i = 0; i < 25; i++) {
+  const x = rand(-85, 85), z = rand(-85, 85);
+  if (Math.hypot(x, z) < 8) continue;
+  if (!awayFromPond(x, z)) continue;
+  makePalm(x, z);
+}
+
+function makeBush(x, z, r) {
+  const b = new THREE.Mesh(
+    new THREE.SphereGeometry(r, 8, 6),
+    new THREE.MeshStandardMaterial({ color: 0x2d7a2d })
+  );
+  b.position.set(x, r * 0.4, z);
+  b.castShadow = true;
+  scene.add(b);
+}
+for (let i = 0; i < 80; i++) {
+  const x = rand(-90, 90), z = rand(-90, 90);
+  if (!awayFromPond(x, z, 1)) continue;
+  makeBush(x, z, rand(0.6, 1.2));
+}
+
+function makeRock(x, z, r) {
+  const rock = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(r, 0),
+    new THREE.MeshStandardMaterial({ color: 0x7a7a7a, flatShading: true })
+  );
+  rock.position.set(x, r * 0.4, z);
+  rock.castShadow = true;
+  rock.receiveShadow = true;
+  scene.add(rock);
+  colliders.push({ x, z, r: r + 0.2, kind: 'rock' });
+}
+for (let i = 0; i < 20; i++) {
+  const x = rand(-85, 85), z = rand(-85, 85);
+  if (!awayFromPond(x, z, 1)) continue;
+  makeRock(x, z, rand(0.5, 1.2));
+}
+
+for (let i = 0; i < 90; i++) {
+  const colors = [0xff3b6b, 0xffd93d, 0xff7043, 0xe040fb];
+  const c = colors[Math.floor(Math.random() * colors.length)];
+  const x = rand(-90, 90), z = rand(-90, 90);
+  if (!awayFromPond(x, z, 1)) continue;
+  const f = new THREE.Mesh(
+    new THREE.SphereGeometry(0.18, 6, 6),
+    new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.15 })
+  );
+  f.position.set(x, 0.25, z);
+  scene.add(f);
+}
+
+// ===== Map Border =====
+const BORDER = WORLD - 2;
+for (let a = 0; a < Math.PI * 2; a += 0.16) {
+  const r = BORDER + rand(-1, 1);
+  const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  const rr = rand(1.2, 2.4);
+  const rock = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(rr, 0),
+    new THREE.MeshStandardMaterial({ color: 0x6d6d6d, flatShading: true })
+  );
+  rock.position.set(x, rr * 0.5, z);
+  rock.rotation.y = Math.random() * Math.PI;
+  rock.castShadow = true;
+  rock.receiveShadow = true;
+  scene.add(rock);
+  colliders.push({ x, z, r: rr + 0.5, kind: 'border' });
+}
+for (let a = 0; a < Math.PI * 2; a += 0.05) {
+  const r = BORDER + rand(-2.5, 2.5);
+  makeBush(Math.cos(a) * r, Math.sin(a) * r, rand(0.8, 1.4));
+}
+
+// ===== Waterfall =====
+(() => {
+  const wx = 0, wz = -BORDER - 2;
+  const cliff = new THREE.Mesh(
+    new THREE.BoxGeometry(16, 18, 4),
+    new THREE.MeshStandardMaterial({ color: 0x5a5a5a, flatShading: true })
+  );
+  cliff.position.set(wx, 9, wz - 2);
+  cliff.castShadow = true;
+  cliff.receiveShadow = true;
+  scene.add(cliff);
+  const wfMat = new THREE.MeshStandardMaterial({
+    color: 0x7dc3f5, transparent: true, opacity: 0.75, emissive: 0x335577, emissiveIntensity: 0.1,
+  });
+  const wf = new THREE.Mesh(new THREE.PlaneGeometry(8, 16), wfMat);
+  wf.position.set(wx, 9, wz);
+  scene.add(wf);
+  for (let i = 0; i < 4; i++) {
+    const mist = new THREE.Mesh(
+      new THREE.SphereGeometry(rand(1.2, 1.8), 8, 6),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })
+    );
+    mist.position.set(wx + rand(-3, 3), rand(0.6, 2.2), wz + rand(-1, 1));
+    scene.add(mist);
+  }
+  const pool = new THREE.Mesh(
+    new THREE.CircleGeometry(5, 24),
+    new THREE.MeshStandardMaterial({ color: 0x3a80c0, transparent: true, opacity: 0.8 })
+  );
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.set(wx, 0.1, wz + 1);
+  scene.add(pool);
+  colliders.push({ x: wx, z: wz, r: 10, kind: 'border' });
+})();
+
+// ===== Mountains =====
+for (let a = 0; a < Math.PI * 2; a += 0.12) {
+  const r = 180 + rand(-10, 20);
+  const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  const h = rand(22, 40);
+  const mtn = new THREE.Mesh(
+    new THREE.ConeGeometry(rand(14, 22), h, 6),
+    new THREE.MeshStandardMaterial({ color: 0x4a6a5c, flatShading: true, fog: false })
+  );
+  mtn.position.set(x, h / 2 - 1, z);
+  mtn.rotation.y = Math.random() * Math.PI;
+  scene.add(mtn);
+  const cap = new THREE.Mesh(
+    new THREE.ConeGeometry(rand(5, 8), rand(5, 9), 6),
+    new THREE.MeshStandardMaterial({ color: 0xf5f8ff, flatShading: true, fog: false })
+  );
+  cap.position.set(x, h - 2, z);
+  cap.rotation.y = mtn.rotation.y;
+  scene.add(cap);
+}
+
+// ===== Scene Management =====
+let currentScene = 'jungle'; // 'jungle' or 'cave'
+const jungleObjects = []; // meshes/groups to hide in cave
+const caveObjects = [];   // meshes/groups to hide in jungle
+const caveLights = [];    // cave-specific lights
+const jungleLights = [sun]; // jungle-specific lights (ambient stays)
+
+// Store jungle scene settings
+const JUNGLE_BG = 0x9ed8f5;
+const JUNGLE_FOG_COLOR = 0x9ed8f5;
+const CAVE_BG = 0x0a0812;
+const CAVE_FOG_COLOR = 0x0a0812;
+
+// ===== Cave Entrance (in jungle) =====
+const CAVE_ENTRANCE = { x: -60, z: -55, r: 5 };
+(() => {
+  // Rocky archway
+  const archMat = new THREE.MeshStandardMaterial({ color: 0x4a4a4a, flatShading: true });
+  const archMat2 = new THREE.MeshStandardMaterial({ color: 0x3a3a3a, flatShading: true });
+
+  // Left pillar rocks
+  for (let i = 0; i < 4; i++) {
+    const rock = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(1.8 + Math.random() * 0.6, 0),
+      i % 2 === 0 ? archMat : archMat2
+    );
+    rock.position.set(CAVE_ENTRANCE.x - 3.0 + Math.random() * 0.4, i * 1.6 + 1.0, CAVE_ENTRANCE.z + Math.random() * 0.3);
+    rock.rotation.set(Math.random(), Math.random(), Math.random());
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    scene.add(rock);
+    jungleObjects.push(rock);
+  }
+  // Right pillar rocks
+  for (let i = 0; i < 4; i++) {
+    const rock = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(1.8 + Math.random() * 0.6, 0),
+      i % 2 === 0 ? archMat2 : archMat
+    );
+    rock.position.set(CAVE_ENTRANCE.x + 3.0 + Math.random() * 0.4, i * 1.6 + 1.0, CAVE_ENTRANCE.z + Math.random() * 0.3);
+    rock.rotation.set(Math.random(), Math.random(), Math.random());
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    scene.add(rock);
+    jungleObjects.push(rock);
+  }
+  // Top arch rocks
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 4) * Math.PI;
+    const rock = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(1.6 + Math.random() * 0.5, 0),
+      archMat
+    );
+    rock.position.set(
+      CAVE_ENTRANCE.x + Math.cos(a) * 3.0,
+      5.5 + Math.sin(a) * 1.8,
+      CAVE_ENTRANCE.z + Math.random() * 0.3
+    );
+    rock.rotation.set(Math.random(), Math.random(), Math.random());
+    rock.castShadow = true;
+    scene.add(rock);
+    jungleObjects.push(rock);
+  }
+  // Dark interior backing
+  const caveBack = new THREE.Mesh(
+    new THREE.PlaneGeometry(6, 7),
+    new THREE.MeshStandardMaterial({ color: 0x0a0812, side: THREE.DoubleSide })
+  );
+  caveBack.position.set(CAVE_ENTRANCE.x, 3.5, CAVE_ENTRANCE.z + 0.5);
+  scene.add(caveBack);
+  jungleObjects.push(caveBack);
+
+  // Glowing portal light inside the entrance
+  const portalGlow = new THREE.Mesh(
+    new THREE.SphereGeometry(1.5, 12, 10),
+    new THREE.MeshStandardMaterial({
+      color: 0x9966ff, emissive: 0x7744cc, emissiveIntensity: 0.8,
+      transparent: true, opacity: 0.35
+    })
+  );
+  portalGlow.position.set(CAVE_ENTRANCE.x, 2.5, CAVE_ENTRANCE.z + 0.3);
+  scene.add(portalGlow);
+  jungleObjects.push(portalGlow);
+
+  // Point light for the glow effect
+  const entranceLight = new THREE.PointLight(0x9966ff, 1.2, 12);
+  entranceLight.position.set(CAVE_ENTRANCE.x, 3, CAVE_ENTRANCE.z - 1);
+  scene.add(entranceLight);
+  jungleObjects.push(entranceLight);
+
+  // Vines hanging from the archway
+  const vineMat = new THREE.MeshStandardMaterial({ color: 0x2d6a2d });
+  for (let i = 0; i < 6; i++) {
+    const vine = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.04, 1.5 + Math.random() * 2, 6),
+      vineMat
+    );
+    vine.position.set(
+      CAVE_ENTRANCE.x + (Math.random() - 0.5) * 5,
+      5.5 + Math.random(),
+      CAVE_ENTRANCE.z - 0.3
+    );
+    scene.add(vine);
+    jungleObjects.push(vine);
+  }
+
+  // Sign near entrance
+  const signPost = new THREE.Mesh(
+    new THREE.BoxGeometry(0.2, 2.5, 0.2),
+    new THREE.MeshStandardMaterial({ color: 0x6b4423 })
+  );
+  signPost.position.set(CAVE_ENTRANCE.x + 5, 1.25, CAVE_ENTRANCE.z - 2);
+  scene.add(signPost);
+  jungleObjects.push(signPost);
+  const signBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(2.2, 0.9, 0.12),
+    new THREE.MeshStandardMaterial({ color: 0x8a6a3a })
+  );
+  signBoard.position.set(CAVE_ENTRANCE.x + 5, 2.3, CAVE_ENTRANCE.z - 2);
+  scene.add(signBoard);
+  jungleObjects.push(signBoard);
+  // Arrow on sign pointing to cave
+  const arrow = new THREE.Mesh(
+    new THREE.ConeGeometry(0.2, 0.5, 4),
+    new THREE.MeshStandardMaterial({ color: 0xffd54a })
+  );
+  arrow.rotation.z = Math.PI / 2;
+  arrow.position.set(CAVE_ENTRANCE.x + 4.3, 2.3, CAVE_ENTRANCE.z - 1.92);
+  scene.add(arrow);
+  jungleObjects.push(arrow);
+
+  // Clear trees near cave entrance
+  for (let i = colliders.length - 1; i >= 0; i--) {
+    const c = colliders[i];
+    if (Math.hypot(c.x - CAVE_ENTRANCE.x, c.z - CAVE_ENTRANCE.z) < 8) {
+      if (c.kind === 'tree' || c.kind === 'rock') colliders.splice(i, 1);
+    }
+  }
+  // Collider for the archway sides (but not the center — that's the walkable entrance)
+  colliders.push({ x: CAVE_ENTRANCE.x - 3.2, z: CAVE_ENTRANCE.z, r: 2.0, kind: 'border' });
+  colliders.push({ x: CAVE_ENTRANCE.x + 3.2, z: CAVE_ENTRANCE.z, r: 2.0, kind: 'border' });
+})();
+
+// ===== Data-Driven World Exits (PB-008) =====
+// Each entry defines a portal in the cave leading to a different world.
+// To add a new world: push an entry here, then implement its scene setup.
+const WORLD_EXITS = [
+  {
+    id: 'jungle',
+    name: 'Jungle',
+    position: { x: 0, z: 25 },
+    portalRadius: 4,
+    glowColor: 0x88cc44,
+    emissiveColor: 0x66aa22,
+    lightColor: 0x88cc44,
+    lightIntensity: 1.5,
+    archTint: 0x4a4a4a,
+    transitionText: { enter: 'Returning to the Jungle...', hint: 'Walk through to return to the jungle!' },
+    spawnInWorld: { x: -60, z: -61 },   // outside cave entrance in jungle
+    spawnInCave: { x: 0, z: 21 },       // just inside the cave from this portal
+    heading: 0, camYaw: 0,              // facing away from cave entrance
+    caveHeading: Math.PI, caveCamYaw: Math.PI, // facing into cave
+    sceneBg: 0x9ed8f5, fogColor: 0x9ed8f5, fogNear: 80, fogFar: 260,
+    titleText: 'Capybara Jungle Adventure',
+    titleBg: 'rgba(46, 125, 50, 0.75)',
+    labelText: 'Jungle',
+    placeholder: false,
+    icon: '🌴',
+  },
+  {
+    id: 'arctic',
+    name: 'Frozen Peaks',
+    position: { x: -20, z: -18 },
+    portalRadius: 4,
+    glowColor: 0x88ccff,
+    emissiveColor: 0x4488ff,
+    lightColor: 0x88ccff,
+    lightIntensity: 1.8,
+    archTint: 0x6688aa,
+    transitionText: { enter: 'Entering the Frozen Peaks...', hint: 'A cold breeze... the Frozen Peaks await!' },
+    spawnInWorld: { x: 0, z: 45 },
+    spawnInCave: { x: -20, z: -14 },
+    heading: Math.PI, camYaw: Math.PI,
+    caveHeading: 0, caveCamYaw: 0,
+    sceneBg: 0xd0e8ff, fogColor: 0xd0e8ff, fogNear: 40, fogFar: 180,
+    titleText: 'Capybara Frozen Peaks',
+    titleBg: 'rgba(40, 80, 140, 0.75)',
+    labelText: 'Frozen Peaks',
+    placeholder: false,
+    icon: '❄️',
+  },
+  {
+    id: 'desert',
+    name: 'Sandy Dunes',
+    position: { x: 20, z: -18 },
+    portalRadius: 4,
+    glowColor: 0xffaa44,
+    emissiveColor: 0xff8822,
+    lightColor: 0xffaa44,
+    lightIntensity: 1.8,
+    archTint: 0x8a7050,
+    transitionText: { enter: 'Entering the Sandy Dunes...', hint: 'Warm winds blow... the Sandy Dunes beckon!' },
+    spawnInWorld: { x: 0, z: 4 },
+    spawnInCave: { x: 20, z: -14 },
+    heading: Math.PI, camYaw: Math.PI,
+    caveHeading: 0, caveCamYaw: 0,
+    sceneBg: 0xf5c77e, fogColor: 0xf0c080, fogNear: 60, fogFar: 200,
+    titleText: 'Capybara Sandy Dunes',
+    titleBg: 'rgba(160, 100, 30, 0.75)',
+    labelText: 'Sandy Dunes',
+    placeholder: false,
+    icon: '🏜️',
+  },
+];
+
+// Helper to find a world config by id
+function getWorldExit(id) { return WORLD_EXITS.find(w => w.id === id); }
+
+// Keep CAVE_EXIT as alias for backward compat (collectibles use it)
+const CAVE_EXIT = WORLD_EXITS[0].position;
+CAVE_EXIT.r = WORLD_EXITS[0].portalRadius;
+
+// ===== Cave Interior =====
+const caveColliders = [];
+const caveParticles = [];
+const portalGlows = []; // declared top-level for animate() access
+let COLLECTIBLE_TYPES = {};
+const caveInventory = { mushroom: 0, crystal: 0 };
+let updateInventoryUI = null;
+const collectibles = [];
+const pickupParticles = [];
+let collectItem = null;
+(() => {
+  // Cave floor
+  const caveFloorGeo = new THREE.PlaneGeometry(80, 80, 30, 30);
+  const cfp = caveFloorGeo.attributes.position;
+  for (let i = 0; i < cfp.count; i++) {
+    const x = cfp.getX(i), y = cfp.getY(i);
+    cfp.setZ(i, Math.sin(x * 0.3) * 0.2 + Math.cos(y * 0.25) * 0.15);
+  }
+  caveFloorGeo.computeVertexNormals();
+  const caveFloor = new THREE.Mesh(caveFloorGeo, new THREE.MeshStandardMaterial({
+    color: 0x2a2235, roughness: 0.9
+  }));
+  caveFloor.rotation.x = -Math.PI / 2;
+  caveFloor.receiveShadow = true;
+  scene.add(caveFloor);
+  caveObjects.push(caveFloor);
+
+  // Cave ceiling
+  const caveCeilGeo = new THREE.PlaneGeometry(80, 80, 20, 20);
+  const ccp = caveCeilGeo.attributes.position;
+  for (let i = 0; i < ccp.count; i++) {
+    const x = ccp.getX(i), y = ccp.getY(i);
+    ccp.setZ(i, -(Math.sin(x * 0.2 + 1) * 1.5 + Math.cos(y * 0.3) * 1.0));
+  }
+  caveCeilGeo.computeVertexNormals();
+  const caveCeil = new THREE.Mesh(caveCeilGeo, new THREE.MeshStandardMaterial({
+    color: 0x1a1525, roughness: 1, side: THREE.DoubleSide
+  }));
+  caveCeil.rotation.x = Math.PI / 2;
+  caveCeil.position.y = 14;
+  scene.add(caveCeil);
+  caveObjects.push(caveCeil);
+
+  // Cave walls (ring of large rocks forming an enclosed space)
+  const CAVE_RADIUS = 34;
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x2d2838, flatShading: true });
+  const wallMat2 = new THREE.MeshStandardMaterial({ color: 0x352d42, flatShading: true });
+  for (let a = 0; a < Math.PI * 2; a += 0.12) {
+    const r = CAVE_RADIUS + rand(-2, 2);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const h = rand(6, 14);
+    const rock = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(rand(3, 5), 0),
+      Math.random() > 0.5 ? wallMat : wallMat2
+    );
+    rock.position.set(x, h / 2, z);
+    rock.rotation.set(Math.random(), Math.random(), Math.random());
+    rock.scale.y = rand(1.5, 2.5);
+    scene.add(rock);
+    caveObjects.push(rock);
+    caveColliders.push({ x, z, r: 4.5, kind: 'border' });
+  }
+
+  // Stalactites (hanging from ceiling)
+  for (let i = 0; i < 30; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(3, CAVE_RADIUS - 6);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const h = rand(2, 5);
+    const stalactite = new THREE.Mesh(
+      new THREE.ConeGeometry(rand(0.3, 0.8), h, 6),
+      new THREE.MeshStandardMaterial({ color: 0x3a3348, flatShading: true })
+    );
+    stalactite.position.set(x, 14 - h / 2, z);
+    stalactite.rotation.x = Math.PI; // point downward
+    scene.add(stalactite);
+    caveObjects.push(stalactite);
+  }
+
+  // Stalagmites (growing from floor)
+  for (let i = 0; i < 20; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(5, CAVE_RADIUS - 8);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    // Skip near exit and center
+    if (WORLD_EXITS.some(w => Math.hypot(x - w.position.x, z - w.position.z) < 6)) continue;
+    if (Math.hypot(x, z) < 5) continue;
+    const h = rand(1, 3.5);
+    const stalag = new THREE.Mesh(
+      new THREE.ConeGeometry(rand(0.4, 0.9), h, 6),
+      new THREE.MeshStandardMaterial({ color: 0x3a3348, flatShading: true })
+    );
+    stalag.position.set(x, h / 2, z);
+    scene.add(stalag);
+    caveObjects.push(stalag);
+    caveColliders.push({ x, z, r: 0.8, kind: 'rock' });
+  }
+
+  // ===== Glowing Crystals =====
+  const crystalColors = [
+    { color: 0x66aaff, emissive: 0x3366cc, light: 0x4488ff },
+    { color: 0xff66aa, emissive: 0xcc3366, light: 0xff4488 },
+    { color: 0x66ffaa, emissive: 0x33cc66, light: 0x44ff88 },
+    { color: 0xffaa44, emissive: 0xcc7722, light: 0xffaa22 },
+    { color: 0xcc66ff, emissive: 0x9933cc, light: 0xbb44ff },
+  ];
+
+  // Crystal clusters scattered around cave
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(6, CAVE_RADIUS - 10);
+    const cx = Math.cos(a) * r, cz = Math.sin(a) * r;
+    if (WORLD_EXITS.some(w => Math.hypot(cx - w.position.x, cz - w.position.z) < 6)) continue;
+    if (Math.hypot(cx, cz) < 4) continue;
+
+    const palette = crystalColors[Math.floor(Math.random() * crystalColors.length)];
+    const clusterGroup = new THREE.Group();
+    clusterGroup.position.set(cx, 0, cz);
+
+    // 2-5 crystals per cluster
+    const count = 2 + Math.floor(Math.random() * 4);
+    for (let j = 0; j < count; j++) {
+      const ch = rand(0.8, 2.8);
+      const cr = rand(0.15, 0.35);
+      const crystal = new THREE.Mesh(
+        new THREE.ConeGeometry(cr, ch, 5),
+        new THREE.MeshStandardMaterial({
+          color: palette.color, emissive: palette.emissive,
+          emissiveIntensity: 0.6, transparent: true, opacity: 0.85,
+          roughness: 0.2, metalness: 0.3
+        })
+      );
+      crystal.position.set(
+        (Math.random() - 0.5) * 1.5,
+        ch / 2,
+        (Math.random() - 0.5) * 1.5
+      );
+      // Tilt slightly for natural look
+      crystal.rotation.x = (Math.random() - 0.5) * 0.3;
+      crystal.rotation.z = (Math.random() - 0.5) * 0.3;
+      clusterGroup.add(crystal);
+    }
+
+    scene.add(clusterGroup);
+    caveObjects.push(clusterGroup);
+
+    // Point light per crystal cluster
+    const cLight = new THREE.PointLight(palette.light, 0.8, 14);
+    cLight.position.set(cx, 2.0, cz);
+    scene.add(cLight);
+    caveObjects.push(cLight);
+    caveLights.push(cLight);
+  }
+
+  // Wall crystals (embedded in cave walls, higher up)
+  for (let i = 0; i < 8; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = CAVE_RADIUS - rand(2, 5);
+    const wx = Math.cos(a) * r, wz = Math.sin(a) * r;
+    const palette = crystalColors[Math.floor(Math.random() * crystalColors.length)];
+    const ch = rand(1.0, 2.0);
+    const crystal = new THREE.Mesh(
+      new THREE.ConeGeometry(0.25, ch, 5),
+      new THREE.MeshStandardMaterial({
+        color: palette.color, emissive: palette.emissive,
+        emissiveIntensity: 0.7, transparent: true, opacity: 0.85
+      })
+    );
+    crystal.position.set(wx, rand(4, 9), wz);
+    // Point inward
+    crystal.rotation.x = (Math.random() - 0.5) * 0.5;
+    crystal.rotation.z = a + Math.PI + (Math.random() - 0.5) * 0.3;
+    scene.add(crystal);
+    caveObjects.push(crystal);
+
+    const wLight = new THREE.PointLight(palette.light, 0.5, 10);
+    wLight.position.set(wx * 0.9, rand(4, 8), wz * 0.9);
+    scene.add(wLight);
+    caveObjects.push(wLight);
+    caveLights.push(wLight);
+  }
+
+  // ===== Underground Pool =====
+  const CAVE_POOL = { x: -12, z: -8, r: 7 };
+  const caveWater = new THREE.Mesh(
+    new THREE.CircleGeometry(CAVE_POOL.r, 36),
+    new THREE.MeshStandardMaterial({
+      color: 0x2255aa, transparent: true, opacity: 0.7,
+      roughness: 0.15, metalness: 0.3,
+      emissive: 0x112244, emissiveIntensity: 0.3
+    })
+  );
+  caveWater.rotation.x = -Math.PI / 2;
+  caveWater.position.set(CAVE_POOL.x, 0.08, CAVE_POOL.z);
+  scene.add(caveWater);
+  caveObjects.push(caveWater);
+
+  // Glow under pool
+  const poolLight = new THREE.PointLight(0x3366cc, 0.8, 14);
+  poolLight.position.set(CAVE_POOL.x, -0.5, CAVE_POOL.z);
+  scene.add(poolLight);
+  caveObjects.push(poolLight);
+  caveLights.push(poolLight);
+
+  // Rim rocks around pool
+  for (let a = 0; a < Math.PI * 2; a += 0.4) {
+    const pr = CAVE_POOL.r + rand(0.3, 1.2);
+    const rx = CAVE_POOL.x + Math.cos(a) * pr;
+    const rz = CAVE_POOL.z + Math.sin(a) * pr;
+    const rock = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(rand(0.4, 0.9), 0),
+      new THREE.MeshStandardMaterial({ color: 0x3a3348, flatShading: true })
+    );
+    rock.position.set(rx, rand(0.1, 0.4), rz);
+    scene.add(rock);
+    caveObjects.push(rock);
+  }
+
+  // ===== Collectible Items System =====
+  COLLECTIBLE_TYPES = {
+    mushroom: {
+      icon: '🍄', pickupRadius: 2.0, respawnTime: 15,
+      soundFreqs: [523, 659, 784], soundType: 'sine',
+      colors: [0xff6688, 0x66ddff, 0xaaddff, 0xffcc66, 0xbb88ff],
+      build: function(color) {
+        const g = new THREE.Group();
+        const stemH = rand(0.4, 0.7);
+        const stem = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.1, 0.14, stemH, 6),
+          new THREE.MeshStandardMaterial({ color: 0xddccbb })
+        );
+        stem.position.y = stemH / 2;
+        g.add(stem);
+        const capR = rand(0.22, 0.42);
+        const capMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(capR, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+          new THREE.MeshStandardMaterial({
+            color: color, emissive: color, emissiveIntensity: 0.5,
+            transparent: true, opacity: 0.9
+          })
+        );
+        capMesh.position.y = stemH;
+        g.add(capMesh);
+        for (let s = 0; s < 3; s++) {
+          const spot = new THREE.Mesh(
+            new THREE.SphereGeometry(0.05, 6, 6),
+            new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.3 })
+          );
+          const sa = (s / 3) * Math.PI * 2 + Math.random();
+          spot.position.set(Math.cos(sa) * capR * 0.6, stemH + capR * 0.3, Math.sin(sa) * capR * 0.6);
+          g.add(spot);
+        }
+        return g;
+      }
+    },
+    crystal: {
+      icon: '💎', pickupRadius: 2.2, respawnTime: 25,
+      soundFreqs: [784, 988, 1175], soundType: 'triangle',
+      colors: [0x66aaff, 0xff66aa, 0x66ffaa, 0xffaa44, 0xcc66ff],
+      build: function(color) {
+        const g = new THREE.Group();
+        const ch = rand(0.8, 1.6);
+        const cr = rand(0.12, 0.25);
+        const c1 = new THREE.Mesh(
+          new THREE.ConeGeometry(cr, ch, 5),
+          new THREE.MeshStandardMaterial({
+            color: color, emissive: color, emissiveIntensity: 0.7,
+            transparent: true, opacity: 0.85, roughness: 0.15, metalness: 0.4
+          })
+        );
+        c1.position.y = ch / 2;
+        g.add(c1);
+        const ch2 = ch * 0.5;
+        const c2 = new THREE.Mesh(
+          new THREE.ConeGeometry(cr * 0.6, ch2, 5),
+          new THREE.MeshStandardMaterial({
+            color: color, emissive: color, emissiveIntensity: 0.7,
+            transparent: true, opacity: 0.85
+          })
+        );
+        c2.position.set(cr + 0.12, ch2 / 2, 0);
+        c2.rotation.z = (Math.random() - 0.5) * 0.4;
+        g.add(c2);
+        return g;
+      }
+    },
+  };
+
+  // caveInventory declared before IIFE for animate() access
+  const invMushEl = document.getElementById('inv-mush');
+  const invCrysEl = document.getElementById('inv-crys');
+  const caveInvEl = document.getElementById('cave-inv');
+  updateInventoryUI = function() {
+    invMushEl.textContent = caveInventory.mushroom;
+    invCrysEl.textContent = caveInventory.crystal;
+  };
+
+  // collectibles, pickupParticles declared before IIFE for animate() access
+
+  function spawnCollectible(type, x, z) {
+    const cfg = COLLECTIBLE_TYPES[type];
+    const color = cfg.colors[Math.floor(Math.random() * cfg.colors.length)];
+    const mesh = cfg.build(color);
+    mesh.position.set(x, 0, z);
+    scene.add(mesh);
+    caveObjects.push(mesh);
+    collectibles.push({
+      type: type, mesh: mesh, color: color,
+      x: x, z: z, collected: false,
+      respawnTimer: 0, bobPhase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  function spawnPickupParticles(x, y, z, color) {
+    const count = 12;
+    for (let i = 0; i < count; i++) {
+      const p = new THREE.Mesh(
+        new THREE.SphereGeometry(0.08, 6, 6),
+        new THREE.MeshStandardMaterial({
+          color: color, emissive: color, emissiveIntensity: 0.8,
+          transparent: true, opacity: 1
+        })
+      );
+      const angle = (i / count) * Math.PI * 2;
+      p.position.set(x, y + 0.3, z);
+      scene.add(p);
+      caveObjects.push(p);
+      pickupParticles.push({
+        mesh: p,
+        vx: Math.cos(angle) * (2 + Math.random() * 3),
+        vy: 3 + Math.random() * 4,
+        vz: Math.sin(angle) * (2 + Math.random() * 3),
+        life: 0.8 + Math.random() * 0.4,
+      });
+    }
+  }
+
+  function playPickupSound(type) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const cfg = COLLECTIBLE_TYPES[type];
+    const now = audioCtx.currentTime;
+    cfg.soundFreqs.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      osc.type = cfg.soundType;
+      osc.frequency.value = freq;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0, now + i * 0.08);
+      g.gain.linearRampToValueAtTime(0.15, now + i * 0.08 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(now + i * 0.08);
+      osc.stop(now + i * 0.08 + 0.35);
+    });
+    const pop = audioCtx.createOscillator();
+    pop.type = 'sine';
+    pop.frequency.setValueAtTime(1800, now);
+    pop.frequency.exponentialRampToValueAtTime(400, now + 0.15);
+    const pg = audioCtx.createGain();
+    pg.gain.setValueAtTime(0.1, now);
+    pg.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    pop.connect(pg).connect(audioCtx.destination);
+    pop.start(now); pop.stop(now + 0.15);
+  }
+
+  collectItem = function(item) {
+    if (item.collected) return;
+    item.collected = true;
+    item.mesh.visible = false;
+    item.respawnTimer = COLLECTIBLE_TYPES[item.type].respawnTime;
+    caveInventory[item.type]++;
+    updateInventoryUI();
+    spawnPickupParticles(item.x, 0.5, item.z, item.color);
+    playPickupSound(item.type);
+    playerEmotion.setEmotion('happy', 2);
+    const total = caveInventory.mushroom + caveInventory.crystal;
+    showToast(COLLECTIBLE_TYPES[item.type].icon + ' +1 ' +
+      item.type.charAt(0).toUpperCase() + item.type.slice(1) + '! (' + total + ' total)');
+    if (total >= 5) earn('collector');
+    if (total >= 15) earn('hoarder');
+  }
+
+  // Spawn mushrooms
+  for (let i = 0; i < 25; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(3, CAVE_RADIUS - 8);
+    const mx = Math.cos(a) * r, mz = Math.sin(a) * r;
+    if (Math.hypot(mx - CAVE_POOL.x, mz - CAVE_POOL.z) < CAVE_POOL.r + 1) continue;
+    if (WORLD_EXITS.some(w => Math.hypot(mx - w.position.x, mz - w.position.z) < 5)) continue;
+    if (Math.hypot(mx, mz) < 4) continue;
+    spawnCollectible('mushroom', mx, mz);
+  }
+  // Spawn collectible crystals (distinct from decorative clusters)
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(5, CAVE_RADIUS - 9);
+    const cx2 = Math.cos(a) * r, cz2 = Math.sin(a) * r;
+    if (Math.hypot(cx2 - CAVE_POOL.x, cz2 - CAVE_POOL.z) < CAVE_POOL.r + 2) continue;
+    if (WORLD_EXITS.some(w => Math.hypot(cx2 - w.position.x, cz2 - w.position.z) < 6)) continue;
+    if (Math.hypot(cx2, cz2) < 5) continue;
+    spawnCollectible('crystal', cx2, cz2);
+  }
+
+  // ===== Floating Sparkle Particles =====
+  for (let i = 0; i < 60; i++) {
+    const sparkle = new THREE.Mesh(
+      new THREE.SphereGeometry(0.06, 6, 6),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: [0x66aaff, 0xff66aa, 0x66ffaa, 0xffaa44, 0xcc66ff][Math.floor(Math.random() * 5)],
+        emissiveIntensity: 0.8,
+        transparent: true, opacity: 0.6
+      })
+    );
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(2, CAVE_RADIUS - 6);
+    sparkle.position.set(
+      Math.cos(a) * r,
+      rand(1, 12),
+      Math.sin(a) * r
+    );
+    scene.add(sparkle);
+    caveObjects.push(sparkle);
+    caveParticles.push({
+      mesh: sparkle,
+      baseY: sparkle.position.y,
+      baseX: sparkle.position.x,
+      baseZ: sparkle.position.z,
+      speedY: rand(0.3, 0.8),
+      speedX: rand(0.1, 0.3),
+      phaseY: Math.random() * Math.PI * 2,
+      phaseX: Math.random() * Math.PI * 2,
+      ampY: rand(0.5, 1.5),
+      ampX: rand(0.3, 0.8),
+    });
+  }
+
+  // ===== Cave Exit Portals (data-driven from WORLD_EXITS) =====
+  // portalGlows is declared top-level
+  for (const world of WORLD_EXITS) {
+    const px = world.position.x, pz = world.position.z;
+    const archMat = new THREE.MeshStandardMaterial({ color: world.archTint, flatShading: true });
+
+    // Rock archway — left and right pillars
+    for (let i = 0; i < 3; i++) {
+      const leftRock = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(1.4 + Math.random() * 0.3, 0), archMat
+      );
+      leftRock.position.set(px - 2.5, i * 1.4 + 0.8, pz);
+      leftRock.rotation.set(Math.random(), Math.random(), Math.random());
+      scene.add(leftRock); caveObjects.push(leftRock);
+
+      const rightRock = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(1.4 + Math.random() * 0.3, 0), archMat
+      );
+      rightRock.position.set(px + 2.5, i * 1.4 + 0.8, pz);
+      rightRock.rotation.set(Math.random(), Math.random(), Math.random());
+      scene.add(rightRock); caveObjects.push(rightRock);
+    }
+    // Top rocks
+    for (let i = 0; i < 3; i++) {
+      const topRock = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(1.3, 0), archMat
+      );
+      topRock.position.set(px + (i - 1) * 2.0, 4.5, pz);
+      topRock.rotation.set(Math.random(), Math.random(), Math.random());
+      scene.add(topRock); caveObjects.push(topRock);
+    }
+
+    // Portal glow sphere — color hints at destination
+    const glow = new THREE.Mesh(
+      new THREE.SphereGeometry(1.2, 12, 10),
+      new THREE.MeshStandardMaterial({
+        color: world.glowColor, emissive: world.emissiveColor, emissiveIntensity: 0.8,
+        transparent: true, opacity: 0.35
+      })
+    );
+    glow.position.set(px, 2.5, pz);
+    scene.add(glow); caveObjects.push(glow);
+    portalGlows.push({ mesh: glow, world: world });
+
+    // Colored point light
+    const pLight = new THREE.PointLight(world.lightColor, world.lightIntensity, 12);
+    pLight.position.set(px, 3, pz - 1);
+    scene.add(pLight); caveObjects.push(pLight); caveLights.push(pLight);
+
+    // Swirling portal particles unique to each world
+    for (let i = 0; i < 12; i++) {
+      const pMat = new THREE.MeshStandardMaterial({
+        color: world.glowColor, emissive: world.emissiveColor,
+        emissiveIntensity: 1.0, transparent: true, opacity: 0.6
+      });
+      const particle = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), pMat);
+      const angle = (i / 12) * Math.PI * 2;
+      particle.position.set(px + Math.cos(angle) * 1.5, 2.5 + Math.sin(angle) * 1.2, pz + 0.3);
+      scene.add(particle); caveObjects.push(particle);
+      caveParticles.push({
+        mesh: particle, baseY: 2.5, baseX: px,
+        speedY: 1.5, speedX: 1.5,
+        phaseY: angle, phaseX: angle + Math.PI / 2,
+        ampY: 1.2, ampX: 1.5,
+        isPortalParticle: true, portalX: px, portalZ: pz
+      });
+    }
+
+    // Floating sign above portal
+    const signMat = new THREE.MeshStandardMaterial({
+      color: 0x1a1025, emissive: world.emissiveColor, emissiveIntensity: 0.2,
+      transparent: true, opacity: 0.7
+    });
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(4, 0.8, 0.2), signMat);
+    sign.position.set(px, 5.5, pz);
+    scene.add(sign); caveObjects.push(sign);
+
+    // Colliders for archway sides
+    caveColliders.push({ x: px - 3, z: pz, r: 1.5, kind: 'border' });
+    caveColliders.push({ x: px + 3, z: pz, r: 1.5, kind: 'border' });
+  }
+
+  // ===== Cave Ambient Lighting =====
+  const caveAmbient = new THREE.AmbientLight(0x221833, 0.4);
+  scene.add(caveAmbient);
+  caveObjects.push(caveAmbient);
+  caveLights.push(caveAmbient);
+
+  const caveHemi = new THREE.HemisphereLight(0x2a1a3a, 0x0a0812, 0.3);
+  scene.add(caveHemi);
+  caveObjects.push(caveHemi);
+  caveLights.push(caveHemi);
+
+  // Soft central light so capybara is always visible
+  const caveCenterLight = new THREE.PointLight(0x554477, 0.6, 40);
+  caveCenterLight.position.set(0, 10, 0);
+  scene.add(caveCenterLight);
+  caveObjects.push(caveCenterLight);
+  caveLights.push(caveCenterLight);
+})();
+
+// ===== Arctic World (Frozen Peaks) =====
+const arcticObjects = [];
+const arcticColliders = [];
+const arcticParticles = [];
+const arcticCollectibles = [];
+const arcticPickupParticles = [];
+const ARCTIC_RADIUS = 80;
+const ARCTIC_CAVE_PORTAL = { x: 0, z: 48 };
+const ARCTIC_FROZEN_POND = { x: 15, z: -10, r: 10 };
+const arcticIcePatches = [
+  { x: 15, z: -10, r: 10 },
+  { x: -10, z: -25, r: 6 },
+  { x: 25, z: 20, r: 5 },
+  { x: -40, z: -5, r: 7 },
+];
+
+(() => {
+  // --- Ground: snowy white plane ---
+  const snowGround = new THREE.Mesh(
+    new THREE.PlaneGeometry(ARCTIC_RADIUS * 2.5, ARCTIC_RADIUS * 2.5),
+    new THREE.MeshStandardMaterial({ color: 0xe8eeff, roughness: 0.9 })
+  );
+  snowGround.rotation.x = -Math.PI / 2;
+  snowGround.position.y = -0.05;
+  scene.add(snowGround); arcticObjects.push(snowGround);
+
+  // --- Lighting ---
+  const arcticHemi = new THREE.HemisphereLight(0x8899bb, 0x334466, 0.7);
+  scene.add(arcticHemi); arcticObjects.push(arcticHemi);
+  const arcticAmbient = new THREE.AmbientLight(0xaabbdd, 0.5);
+  scene.add(arcticAmbient); arcticObjects.push(arcticAmbient);
+  const arcticSun = new THREE.DirectionalLight(0xddeeff, 0.8);
+  arcticSun.position.set(30, 15, -40);
+  scene.add(arcticSun); arcticObjects.push(arcticSun);
+
+  // --- Border: snow-capped mountain ridges ---
+  for (let i = 0; i < 40; i++) {
+    const angle = (i / 40) * Math.PI * 2;
+    const r = ARCTIC_RADIUS + rand(-4, 4);
+    const x = Math.cos(angle) * r, z = Math.sin(angle) * r;
+    const h = rand(8, 18), w = rand(4, 9);
+    const mountain = new THREE.Mesh(
+      new THREE.ConeGeometry(w, h, 5 + Math.floor(Math.random() * 3)),
+      new THREE.MeshStandardMaterial({ color: 0xbbccdd, roughness: 0.7 })
+    );
+    mountain.position.set(x, h / 2 - 1, z);
+    mountain.rotation.y = Math.random() * Math.PI;
+    scene.add(mountain); arcticObjects.push(mountain);
+    const cap = new THREE.Mesh(
+      new THREE.ConeGeometry(w * 0.5, h * 0.3, 5),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xddeeff, emissiveIntensity: 0.15 })
+    );
+    cap.position.set(x, h - 1, z);
+    scene.add(cap); arcticObjects.push(cap);
+    arcticColliders.push({ x, z, r: w + 1, kind: 'mountain' });
+  }
+
+  // --- Ice formations (translucent crystals) ---
+  for (let i = 0; i < 15; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(12, ARCTIC_RADIUS - 20);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - ARCTIC_CAVE_PORTAL.x, z - ARCTIC_CAVE_PORTAL.z) < 6) continue;
+    const h = rand(3, 7), w = rand(0.6, 1.5);
+    const iceColor = [0x88ccff, 0x66bbff, 0xaaddff, 0x99eeff][Math.floor(Math.random() * 4)];
+    const ice = new THREE.Mesh(
+      new THREE.ConeGeometry(w, h, 5),
+      new THREE.MeshStandardMaterial({
+        color: iceColor, emissive: iceColor, emissiveIntensity: 0.3,
+        transparent: true, opacity: 0.7, roughness: 0.1, metalness: 0.3
+      })
+    );
+    ice.position.set(x, h / 2, z);
+    scene.add(ice); arcticObjects.push(ice);
+    arcticColliders.push({ x, z, r: w + 0.5, kind: 'ice' });
+    if (i < 8) {
+      const il = new THREE.PointLight(iceColor, 0.6, 8);
+      il.position.set(x, h * 0.6, z);
+      scene.add(il); arcticObjects.push(il);
+    }
+  }
+
+  // --- Snow-covered rocks ---
+  for (let i = 0; i < 20; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(8, ARCTIC_RADIUS - 15);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - ARCTIC_CAVE_PORTAL.x, z - ARCTIC_CAVE_PORTAL.z) < 5) continue;
+    const s = rand(1, 3);
+    const rock = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(s, 0),
+      new THREE.MeshStandardMaterial({ color: 0x667788, roughness: 0.85 })
+    );
+    rock.position.set(x, s * 0.4, z);
+    rock.rotation.set(Math.random(), Math.random(), Math.random());
+    scene.add(rock); arcticObjects.push(rock);
+    const snowTop = new THREE.Mesh(
+      new THREE.SphereGeometry(s * 0.85, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 })
+    );
+    snowTop.position.set(x, s * 0.7, z);
+    scene.add(snowTop); arcticObjects.push(snowTop);
+    arcticColliders.push({ x, z, r: s + 0.5, kind: 'rock' });
+  }
+
+  // --- Frozen pond ---
+  const pondIce = new THREE.Mesh(
+    new THREE.CircleGeometry(ARCTIC_FROZEN_POND.r, 32),
+    new THREE.MeshStandardMaterial({
+      color: 0xaaddff, emissive: 0x4488cc, emissiveIntensity: 0.2,
+      transparent: true, opacity: 0.8, roughness: 0.05, metalness: 0.5
+    })
+  );
+  pondIce.rotation.x = -Math.PI / 2;
+  pondIce.position.set(ARCTIC_FROZEN_POND.x, 0.05, ARCTIC_FROZEN_POND.z);
+  scene.add(pondIce); arcticObjects.push(pondIce);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const rx = ARCTIC_FROZEN_POND.x + Math.cos(a) * (ARCTIC_FROZEN_POND.r + rand(0.3, 1));
+    const rz = ARCTIC_FROZEN_POND.z + Math.sin(a) * (ARCTIC_FROZEN_POND.r + rand(0.3, 1));
+    const rs = rand(0.4, 1);
+    const rimRock = new THREE.Mesh(
+      new THREE.SphereGeometry(rs, 6, 5),
+      new THREE.MeshStandardMaterial({ color: 0x889aaa })
+    );
+    rimRock.position.set(rx, rs * 0.3, rz);
+    rimRock.scale.y = 0.5;
+    scene.add(rimRock); arcticObjects.push(rimRock);
+  }
+  const pondGlow = new THREE.PointLight(0x88ccff, 0.8, 15);
+  pondGlow.position.set(ARCTIC_FROZEN_POND.x, -0.5, ARCTIC_FROZEN_POND.z);
+  scene.add(pondGlow); arcticObjects.push(pondGlow);
+
+  // --- Igloos ---
+  function makeIgloo(ix, iz) {
+    const g = new THREE.Group();
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(3, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0xeeeeff, roughness: 0.8 })
+    );
+    g.add(dome);
+    const tunnel = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.2, 1.4, 3, 8, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0xddddef, roughness: 0.8, side: THREE.DoubleSide })
+    );
+    tunnel.rotation.z = Math.PI / 2;
+    tunnel.position.set(0, 0.8, 3.5);
+    g.add(tunnel);
+    const iglooLight = new THREE.PointLight(0xffaa55, 0.7, 8);
+    iglooLight.position.set(0, 1, 0);
+    g.add(iglooLight);
+    g.position.set(ix, 0, iz);
+    scene.add(g); arcticObjects.push(g);
+    arcticColliders.push({ x: ix, z: iz, r: 4, kind: 'igloo' });
+  }
+  makeIgloo(-30, 15);
+  makeIgloo(40, -30);
+
+  // --- Aurora Borealis ---
+  for (let ribbon = 0; ribbon < 4; ribbon++) {
+    const points = [];
+    const baseY = 40 + ribbon * 8, baseZ = -30 + ribbon * 15;
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40;
+      points.push(new THREE.Vector3(
+        -80 + t * 160,
+        baseY + Math.sin(t * Math.PI * 3 + ribbon) * 8,
+        baseZ + Math.cos(t * Math.PI * 2 + ribbon * 0.5) * 10
+      ));
+    }
+    const curve = new THREE.CatmullRomCurve3(points);
+    const tubeGeo = new THREE.TubeGeometry(curve, 60, 1.5 + ribbon * 0.3, 4, false);
+    const auroraColors = [0x44ff88, 0x44ffbb, 0x8866ff, 0x44aaff];
+    const auroraMesh = new THREE.Mesh(tubeGeo, new THREE.MeshBasicMaterial({
+      color: auroraColors[ribbon], transparent: true, opacity: 0.15,
+      side: THREE.DoubleSide, fog: false
+    }));
+    scene.add(auroraMesh); arcticObjects.push(auroraMesh);
+    arcticParticles.push({
+      type: 'aurora', mesh: auroraMesh, ribbon, baseY, baseZ,
+      speed: 0.3 + ribbon * 0.1, phase: ribbon * 1.5
+    });
+  }
+
+  // --- Snowfall Particles ---
+  for (let i = 0; i < 300; i++) {
+    const flake = new THREE.Mesh(
+      new THREE.SphereGeometry(rand(0.05, 0.15), 4, 4),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: rand(0.5, 0.9) })
+    );
+    const sx = rand(-ARCTIC_RADIUS, ARCTIC_RADIUS);
+    const sy = rand(0, 30);
+    const sz = rand(-ARCTIC_RADIUS, ARCTIC_RADIUS);
+    flake.position.set(sx, sy, sz);
+    scene.add(flake); arcticObjects.push(flake);
+    arcticParticles.push({
+      type: 'snow', mesh: flake, baseX: sx, baseZ: sz,
+      speedY: rand(1.5, 4), drift: rand(0.3, 1.2),
+      phase: Math.random() * Math.PI * 2, maxY: 30
+    });
+  }
+
+  // --- Snow-covered Pine Trees ---
+  for (let i = 0; i < 25; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(15, ARCTIC_RADIUS - 18);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - ARCTIC_FROZEN_POND.x, z - ARCTIC_FROZEN_POND.z) < ARCTIC_FROZEN_POND.r + 3) continue;
+    if (Math.hypot(x - (-30), z - 15) < 6) continue;
+    if (Math.hypot(x - 40, z - (-30)) < 6) continue;
+    if (Math.hypot(x - ARCTIC_CAVE_PORTAL.x, z - ARCTIC_CAVE_PORTAL.z) < 5) continue;
+    const treeG = new THREE.Group();
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.2, 0.3, 2, 5),
+      new THREE.MeshStandardMaterial({ color: 0x5d4e37 })
+    );
+    trunk.position.y = 1; treeG.add(trunk);
+    const layers = 3 + Math.floor(Math.random() * 2);
+    for (let l = 0; l < layers; l++) {
+      const ly = 1.8 + l * 1.2, lr = 2 - l * 0.45;
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(lr, 1.4, 6),
+        new THREE.MeshStandardMaterial({ color: 0x2d5a3a })
+      );
+      cone.position.y = ly; treeG.add(cone);
+      const snowLayer = new THREE.Mesh(
+        new THREE.ConeGeometry(lr * 0.9, 0.3, 6),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xddeeff, emissiveIntensity: 0.1 })
+      );
+      snowLayer.position.y = ly + 0.6; treeG.add(snowLayer);
+    }
+    treeG.position.set(x, 0, z);
+    treeG.scale.setScalar(rand(0.7, 1.3));
+    scene.add(treeG); arcticObjects.push(treeG);
+    arcticColliders.push({ x, z, r: 1.2, kind: 'tree' });
+  }
+
+  // --- Cave Return Portal ---
+  const portalLeft = new THREE.Mesh(
+    new THREE.BoxGeometry(1.2, 5, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0x7799bb, roughness: 0.6 })
+  );
+  portalLeft.position.set(ARCTIC_CAVE_PORTAL.x - 2, 2.5, ARCTIC_CAVE_PORTAL.z);
+  scene.add(portalLeft); arcticObjects.push(portalLeft);
+  const portalRight = new THREE.Mesh(
+    new THREE.BoxGeometry(1.2, 5, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0x7799bb, roughness: 0.6 })
+  );
+  portalRight.position.set(ARCTIC_CAVE_PORTAL.x + 2, 2.5, ARCTIC_CAVE_PORTAL.z);
+  scene.add(portalRight); arcticObjects.push(portalRight);
+  const portalTopA = new THREE.Mesh(
+    new THREE.BoxGeometry(5.5, 1, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0x7799bb, roughness: 0.6 })
+  );
+  portalTopA.position.set(ARCTIC_CAVE_PORTAL.x, 5.2, ARCTIC_CAVE_PORTAL.z);
+  scene.add(portalTopA); arcticObjects.push(portalTopA);
+  const arcticPortalGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.5, 4.5),
+    new THREE.MeshBasicMaterial({ color: 0x6644aa, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+  );
+  arcticPortalGlow.position.set(ARCTIC_CAVE_PORTAL.x, 2.5, ARCTIC_CAVE_PORTAL.z);
+  scene.add(arcticPortalGlow); arcticObjects.push(arcticPortalGlow);
+  arcticParticles.push({ type: 'portalGlow', mesh: arcticPortalGlow });
+  const arcticPortalLight = new THREE.PointLight(0x8866cc, 1.2, 10);
+  arcticPortalLight.position.set(ARCTIC_CAVE_PORTAL.x, 3, ARCTIC_CAVE_PORTAL.z);
+  scene.add(arcticPortalLight); arcticObjects.push(arcticPortalLight);
+  const arcticSignPost = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.1, 0.1, 3, 6),
+    new THREE.MeshStandardMaterial({ color: 0x5d4e37 })
+  );
+  arcticSignPost.position.set(ARCTIC_CAVE_PORTAL.x + 3.5, 1.5, ARCTIC_CAVE_PORTAL.z);
+  scene.add(arcticSignPost); arcticObjects.push(arcticSignPost);
+  arcticColliders.push({ x: ARCTIC_CAVE_PORTAL.x - 2, z: ARCTIC_CAVE_PORTAL.z, r: 1, kind: 'border' });
+  arcticColliders.push({ x: ARCTIC_CAVE_PORTAL.x + 2, z: ARCTIC_CAVE_PORTAL.z, r: 1, kind: 'border' });
+
+  // --- Ice patch visuals (non-pond) ---
+  for (const patch of arcticIcePatches) {
+    if (patch.x === ARCTIC_FROZEN_POND.x && patch.z === ARCTIC_FROZEN_POND.z) continue;
+    const icePatch = new THREE.Mesh(
+      new THREE.CircleGeometry(patch.r, 24),
+      new THREE.MeshStandardMaterial({
+        color: 0xbbddff, emissive: 0x4488cc, emissiveIntensity: 0.1,
+        transparent: true, opacity: 0.6, roughness: 0.05, metalness: 0.4
+      })
+    );
+    icePatch.rotation.x = -Math.PI / 2;
+    icePatch.position.set(patch.x, 0.02, patch.z);
+    scene.add(icePatch); arcticObjects.push(icePatch);
+  }
+
+  // --- Snowdrift mounds ---
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(10, ARCTIC_RADIUS - 20);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const drift = new THREE.Mesh(
+      new THREE.SphereGeometry(rand(2, 4), 8, 5),
+      new THREE.MeshStandardMaterial({ color: 0xeef2ff, roughness: 0.95 })
+    );
+    drift.scale.y = 0.3;
+    drift.position.set(x, 0.3, z);
+    scene.add(drift); arcticObjects.push(drift);
+  }
+})();
+
+// --- Arctic Collectible Types ---
+const ARCTIC_COLLECTIBLE_TYPES = {
+  snowflake: {
+    icon: '\u2744\ufe0f', pickupRadius: 2.2, respawnTime: 12,
+    soundFreqs: [880, 1100, 1320], soundType: 'sine',
+    colors: [0xaaddff, 0x88ccff, 0xccddff, 0xddeeff, 0xffffff],
+    build: function(color) {
+      const g = new THREE.Group();
+      for (let i = 0; i < 3; i++) {
+        const arm = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 0.08, 1.0),
+          new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: 0.6, transparent: true, opacity: 0.9 })
+        );
+        arm.rotation.y = (i / 3) * Math.PI; arm.position.y = 0.5; g.add(arm);
+      }
+      const center = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 6, 6),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: color, emissiveIntensity: 0.8 })
+      );
+      center.position.y = 0.5; g.add(center);
+      return g;
+    }
+  },
+  frozenfish: {
+    icon: '\U0001F41F', pickupRadius: 2.0, respawnTime: 20,
+    soundFreqs: [440, 550, 660], soundType: 'triangle',
+    colors: [0x66aadd, 0x5599cc, 0x77bbee, 0x88aacc, 0x99ccee],
+    build: function(color) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.SphereGeometry(0.3, 8, 6),
+        new THREE.MeshStandardMaterial({ color: color, emissive: 0x88ccff, emissiveIntensity: 0.3, transparent: true, opacity: 0.85, roughness: 0.2, metalness: 0.3 })
+      );
+      body.scale.set(1.6, 0.8, 0.7); body.position.y = 0.4; g.add(body);
+      const tail = new THREE.Mesh(
+        new THREE.ConeGeometry(0.25, 0.4, 4),
+        new THREE.MeshStandardMaterial({ color: color, emissive: 0x88ccff, emissiveIntensity: 0.3, transparent: true, opacity: 0.85 })
+      );
+      tail.rotation.z = Math.PI / 2; tail.position.set(-0.55, 0.4, 0); g.add(tail);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), new THREE.MeshStandardMaterial({ color: 0x111122 }));
+      eye.position.set(0.3, 0.48, 0.15); g.add(eye);
+      const frost = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.38, 0),
+        new THREE.MeshStandardMaterial({ color: 0xccddff, transparent: true, opacity: 0.25, roughness: 0.05 })
+      );
+      frost.position.y = 0.4; g.add(frost);
+      return g;
+    }
+  }
+};
+
+const arcticInventory = { snowflake: 0, frozenfish: 0 };
+const invSnowEl = document.getElementById('inv-snow');
+const invFishEl = document.getElementById('inv-fish');
+function updateArcticInventoryUI() {
+  invSnowEl.textContent = arcticInventory.snowflake;
+  invFishEl.textContent = arcticInventory.frozenfish;
+}
+
+function spawnArcticCollectible(type, x, z) {
+  const cfg = ARCTIC_COLLECTIBLE_TYPES[type];
+  const color = cfg.colors[Math.floor(Math.random() * cfg.colors.length)];
+  const mesh = cfg.build(color);
+  mesh.position.set(x, 0, z);
+  scene.add(mesh); arcticObjects.push(mesh);
+  arcticCollectibles.push({ type, mesh, color, x, z, collected: false, respawnTimer: 0, bobPhase: Math.random() * Math.PI * 2 });
+}
+
+function playArcticPickupSound(type) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const cfg = ARCTIC_COLLECTIBLE_TYPES[type];
+  const now = audioCtx.currentTime;
+  cfg.soundFreqs.forEach((freq, i) => {
+    const osc = audioCtx.createOscillator(); osc.type = cfg.soundType; osc.frequency.value = freq;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, now + i * 0.08);
+    g.gain.linearRampToValueAtTime(0.15, now + i * 0.08 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+    osc.connect(g).connect(audioCtx.destination);
+    osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.35);
+  });
+}
+
+function spawnArcticPickupParticles(x, y, z, color) {
+  for (let i = 0; i < 12; i++) {
+    const p = new THREE.Mesh(
+      new THREE.SphereGeometry(0.08, 6, 6),
+      new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: 0.8, transparent: true, opacity: 1 })
+    );
+    const angle = (i / 12) * Math.PI * 2;
+    p.position.set(x, y + 0.3, z);
+    scene.add(p); arcticObjects.push(p);
+    arcticPickupParticles.push({ mesh: p, vx: Math.cos(angle) * (2 + Math.random() * 3), vy: 3 + Math.random() * 4, vz: Math.sin(angle) * (2 + Math.random() * 3), life: 0.8 + Math.random() * 0.4 });
+  }
+}
+
+function collectArcticItem(item) {
+  if (item.collected) return;
+  item.collected = true;
+  item.mesh.visible = false;
+  item.respawnTimer = ARCTIC_COLLECTIBLE_TYPES[item.type].respawnTime;
+  arcticInventory[item.type]++;
+  updateArcticInventoryUI();
+  spawnArcticPickupParticles(item.x, 0.5, item.z, item.color);
+  playArcticPickupSound(item.type);
+  playerEmotion.setEmotion('happy', 2);
+  const total = arcticInventory.snowflake + arcticInventory.frozenfish;
+  showToast(ARCTIC_COLLECTIBLE_TYPES[item.type].icon + ' +1 ' +
+    (item.type === 'frozenfish' ? 'Frozen Fish' : 'Snowflake') + '! (' + total + ' total)');
+  if (total >= 5) earn('frostcollector');
+}
+
+function onArcticIce(x, z) {
+  if (currentScene !== 'arctic') return false;
+  for (const p of arcticIcePatches) {
+    if (Math.hypot(x - p.x, z - p.z) < p.r) return true;
+  }
+  return false;
+}
+
+// Spawn arctic collectibles
+(() => {
+  for (let i = 0; i < 20; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(8, ARCTIC_RADIUS - 20);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - ARCTIC_CAVE_PORTAL.x, z - ARCTIC_CAVE_PORTAL.z) < 5) continue;
+    if (Math.hypot(x, z) < 3) continue;
+    spawnArcticCollectible('snowflake', x, z);
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(2, ARCTIC_FROZEN_POND.r + 8);
+    const x = ARCTIC_FROZEN_POND.x + Math.cos(a) * r;
+    const z = ARCTIC_FROZEN_POND.z + Math.sin(a) * r;
+    spawnArcticCollectible('frozenfish', x, z);
+  }
+})();
+
+// ===== Scene Transition Logic =====
+const sceneLabel = document.getElementById('scene-label');
+const caveHintEl = document.getElementById('cave-hint');
+const transOverlay = document.getElementById('transition-overlay');
+const titleEl = document.getElementById('title');
+let transitioning = false;
+
+// Track which world portal was used to enter the cave (for return trips)
+let lastCaveEntryPortal = 'jungle';
+
+function setSceneVisibility(sceneName) {
+  const inJungle = sceneName === 'jungle';
+  const inCave = sceneName === 'cave';
+  const inArctic = sceneName === 'arctic';
+  const inDesert = sceneName === 'desert';
+  jungleObjects.forEach(o => { o.visible = inJungle; });
+  caveObjects.forEach(o => { o.visible = inCave; });
+  arcticObjects.forEach(o => { o.visible = inArctic; });
+  desertObjects.forEach(o => { o.visible = inDesert; });
+  sun.visible = inJungle;
+
+  if (inCave) {
+    scene.background.set(CAVE_BG);
+    scene.fog.color.set(CAVE_FOG_COLOR);
+    scene.fog.near = 20;
+    scene.fog.far = 50;
+    sceneLabel.textContent = 'Crystal Cave';
+    titleEl.textContent = 'Capybara Crystal Cave';
+    titleEl.style.background = 'rgba(60, 30, 90, 0.75)';
+  } else {
+    // Use the world config for non-cave scenes
+    const world = getWorldExit(sceneName);
+    if (world) {
+      scene.background.set(world.sceneBg);
+      scene.fog.color.set(world.fogColor);
+      scene.fog.near = world.fogNear;
+      scene.fog.far = world.fogFar;
+      sceneLabel.textContent = world.labelText;
+      titleEl.textContent = world.titleText;
+      titleEl.style.background = world.titleBg;
+    }
+  }
+}
+
+// ===== Transition Sound Effects (Web Audio API) =====
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTransitionSound(toCave) {
+  // Magical chime / whoosh
+  const now = audioCtx.currentTime;
+  // Whoosh (filtered noise burst)
+  const bufLen = audioCtx.sampleRate * 0.8;
+  const noiseBuf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+  const data = noiseBuf.getChannelData(0);
+  for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * 0.15;
+  const noiseNode = audioCtx.createBufferSource();
+  noiseNode.buffer = noiseBuf;
+  const bpf = audioCtx.createBiquadFilter();
+  bpf.type = 'bandpass';
+  bpf.frequency.setValueAtTime(toCave ? 600 : 1200, now);
+  bpf.frequency.exponentialRampToValueAtTime(toCave ? 200 : 2400, now + 0.6);
+  bpf.Q.value = 1.5;
+  const noiseGain = audioCtx.createGain();
+  noiseGain.gain.setValueAtTime(0.3, now);
+  noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.7);
+  noiseNode.connect(bpf).connect(noiseGain).connect(audioCtx.destination);
+  noiseNode.start(now); noiseNode.stop(now + 0.8);
+  // Chime tones (magical sparkle)
+  const notes = toCave ? [523, 659, 784, 1047] : [784, 659, 523, 392];
+  notes.forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, now + i * 0.12);
+    g.gain.linearRampToValueAtTime(0.12, now + i * 0.12 + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.5);
+    osc.connect(g).connect(audioCtx.destination);
+    osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.5);
+  });
+}
+
+// ===== Sparkle Particles for Transition =====
+function spawnTransitionSparkles() {
+  const count = 30;
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const spark = document.createElement('div');
+      spark.className = 'sparkle';
+      const size = 4 + Math.random() * 8;
+      spark.style.width = size + 'px';
+      spark.style.height = size + 'px';
+      spark.style.left = (Math.random() * 100) + '%';
+      spark.style.top = (30 + Math.random() * 50) + '%';
+      spark.style.animationDuration = (0.8 + Math.random() * 0.8) + 's';
+      transOverlay.appendChild(spark);
+      setTimeout(() => spark.remove(), 1600);
+    }, i * 40);
+  }
+}
+
+const transTextEl = document.getElementById('transition-text');
+
+// fromPortalId: which world portal triggered this transition (used for cave spawn pos)
+function transitionToScene(sceneName, fromPortalId) {
+  if (transitioning || currentScene === sceneName) return;
+  transitioning = true;
+  const toCave = sceneName === 'cave';
+  const world = getWorldExit(fromPortalId || sceneName);
+
+  // Resume audio context (needed after user gesture)
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  playTransitionSound(toCave);
+
+  // Start sparkles and fade
+  transOverlay.classList.add('fade');
+  spawnTransitionSparkles();
+
+  // Show traveling text
+  let tText;
+  if (toCave) {
+    tText = 'Entering the Crystal Cave...';
+  } else if (world) {
+    tText = world.transitionText.enter;
+  } else {
+    tText = 'Traveling...';
+  }
+  transTextEl.textContent = tText;
+  setTimeout(() => transTextEl.classList.add('show'), 200);
+
+  setTimeout(() => {
+    // Switch scene
+    currentScene = sceneName;
+    setSceneVisibility(sceneName);
+
+    if (toCave) {
+      // Entering cave — spawn near the portal we came from
+      const entryWorld = getWorldExit(fromPortalId || 'jungle');
+      if (entryWorld) {
+        lastCaveEntryPortal = entryWorld.id;
+        capy.position.set(entryWorld.spawnInCave.x, 0, entryWorld.spawnInCave.z);
+        heading = entryWorld.caveCamYaw;
+        camYaw = entryWorld.caveCamYaw;
+      } else {
+        capy.position.set(CAVE_EXIT.x, 0, CAVE_EXIT.z - 4);
+        heading = Math.PI;
+        camYaw = Math.PI;
+      }
+    } else if (world) {
+      // Exiting cave to a world
+      capy.position.set(world.spawnInWorld.x, 0, world.spawnInWorld.z);
+      heading = world.heading;
+      camYaw = world.camYaw;
+    }
+    capy.rotation.y = heading;
+    velY = 0;
+    onGround = true;
+
+    // Snap camera immediately to avoid lerp lag
+    const camDist = 8, camHeight = 3.5 + Math.sin(0.35) * 2;
+    const cx = capy.position.x - Math.sin(camYaw) * camDist;
+    const cz = capy.position.z - Math.cos(camYaw) * camDist;
+    camera.position.set(cx, capy.position.y + camHeight, cz);
+    camera.lookAt(capy.position.x, capy.position.y + 1.2, capy.position.z);
+
+    // Cave explorer achievement on first cave visit
+    if (toCave) earn('cave');
+    if (sceneName === 'arctic') earn('arctic');
+
+    // For placeholder worlds, show Coming Soon overlay
+    if (!toCave && world && world.placeholder) {
+      showComingSoon(world);
+    }
+
+    // Hide text, then fade out
+    transTextEl.classList.remove('show');
+    setTimeout(() => {
+      transOverlay.classList.remove('fade');
+      transOverlay.innerHTML = '';
+      transitioning = false;
+    }, 500);
+  }, 800);
+}
+
+// ===== Coming Soon Overlay for Placeholder Worlds =====
+const comingSoonEl = document.getElementById('coming-soon-overlay');
+function showComingSoon(world) {
+  comingSoonEl.querySelector('.cs-icon').textContent = world.icon;
+  comingSoonEl.querySelector('.cs-title').textContent = world.comingSoonTitle + ' — Coming Soon!';
+  comingSoonEl.querySelector('.cs-title').style.color = '#' + world.glowColor.toString(16).padStart(6, '0');
+  comingSoonEl.classList.add('show');
+}
+
+function returnToCaveFromPlaceholder() {
+  comingSoonEl.classList.remove('show');
+  transitionToScene('cave', currentScene);
+}
+
+// Store base intensity for light pulsing
+for (const cl of caveLights) {
+  if (cl.isPointLight) {
+    cl.userData = cl.userData || {};
+    cl.userData.baseIntensity = cl.intensity;
+  }
+}
+
+// NOTE: setSceneVisibility('jungle') moved after Desert World init (needs desertObjects)
+
+// ===== Desert World (PB-010) =====
+const desertObjects = [];
+const desertColliders = [];
+const desertParticles = [];
+const desertCollectibles = [];
+const desertPickupParticles = [];
+const DESERT_RADIUS = 80;
+const DESERT_CAVE_PORTAL = { x: 0, z: 0 };
+const DESERT_OASIS = { x: -25, z: 15, r: 8 };
+
+(function buildDesertScene() {
+  // --- Ground: sandy plane ---
+  const desertGround = new THREE.Mesh(
+    new THREE.CircleGeometry(DESERT_RADIUS + 10, 64),
+    new THREE.MeshStandardMaterial({ color: 0xf2d16b, roughness: 0.9 })
+  );
+  desertGround.rotation.x = -Math.PI / 2;
+  desertGround.position.y = -0.05;
+  scene.add(desertGround); desertObjects.push(desertGround);
+
+  // --- Lighting ---
+  const desertSun = new THREE.DirectionalLight(0xffd080, 1.2);
+  desertSun.position.set(40, 60, 30);
+  scene.add(desertSun); desertObjects.push(desertSun);
+  const desertAmbient = new THREE.AmbientLight(0xffe0b0, 0.5);
+  scene.add(desertAmbient); desertObjects.push(desertAmbient);
+  const desertHemi = new THREE.HemisphereLight(0xffddaa, 0xddaa66, 0.4);
+  scene.add(desertHemi); desertObjects.push(desertHemi);
+
+  // --- Sand Dunes ---
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const r = rand(25, 65);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const duneColor = i % 2 === 0 ? 0xe8c55a : 0xd4aa3c;
+    const dune = new THREE.Mesh(
+      new THREE.SphereGeometry(rand(12, 18), 16, 8),
+      new THREE.MeshStandardMaterial({ color: duneColor, roughness: 0.95 })
+    );
+    dune.scale.set(1.6, 0.35, 1.6);
+    dune.position.set(x, 0.3, z);
+    scene.add(dune); desertObjects.push(dune);
+  }
+
+  // --- Desert Rocks ---
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(10, DESERT_RADIUS - 15);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - DESERT_OASIS.x, z - DESERT_OASIS.z) < DESERT_OASIS.r + 5) continue;
+    if (Math.hypot(x - DESERT_CAVE_PORTAL.x, z - DESERT_CAVE_PORTAL.z) < 8) continue;
+    const s = rand(1.2, 3);
+    const rockColor = i % 2 === 0 ? 0xa08060 : 0x907050;
+    const rock = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(s, 0),
+      new THREE.MeshStandardMaterial({ color: rockColor, roughness: 0.85 })
+    );
+    rock.position.set(x, s * 0.4, z);
+    rock.rotation.set(Math.random(), Math.random(), Math.random());
+    scene.add(rock); desertObjects.push(rock);
+    desertColliders.push({ x, z, r: s + 0.5, kind: 'rock' });
+  }
+
+  // --- Cacti ---
+  const cactusTypes = [
+    // Type 1: Tall Saguaro with arms
+    function(x, z) {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.4, 0.5, 5, 6),
+        new THREE.MeshStandardMaterial({ color: 0x5a9e3a })
+      );
+      trunk.position.y = 2.5; g.add(trunk);
+      // Left arm
+      const armL = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.25, 0.3, 2.5, 5),
+        new THREE.MeshStandardMaterial({ color: 0x5a9e3a })
+      );
+      armL.rotation.z = Math.PI / 3; armL.position.set(-1.2, 3, 0); g.add(armL);
+      // Right arm
+      const armR = armL.clone(); armR.position.x = 1.2; g.add(armR);
+      // Flower on top
+      const flower = new THREE.Mesh(
+        new THREE.SphereGeometry(0.4, 12, 8),
+        new THREE.MeshStandardMaterial({ color: [0xff6688, 0xffcc33, 0xff88dd][Math.floor(Math.random()*3)] })
+      );
+      flower.position.y = 5.3; g.add(flower);
+      g.position.set(x, 0, z);
+      return g;
+    },
+    // Type 2: Barrel cactus
+    function(x, z) {
+      const g = new THREE.Group();
+      const barrel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.7, 0.8, 1.5, 8),
+        new THREE.MeshStandardMaterial({ color: 0x6ba84a })
+      );
+      barrel.position.y = 0.8; g.add(barrel);
+      const flower = new THREE.Mesh(
+        new THREE.SphereGeometry(0.35, 10, 8),
+        new THREE.MeshStandardMaterial({ color: [0xff6688, 0xffcc33][Math.floor(Math.random()*2)] })
+      );
+      flower.position.y = 2; g.add(flower);
+      g.position.set(x, 0, z);
+      return g;
+    },
+    // Type 3: Prickly pear cluster
+    function(x, z) {
+      const g = new THREE.Group();
+      for (let i = 0; i < 3; i++) {
+        const pad = new THREE.Mesh(
+          new THREE.SphereGeometry(0.5, 8, 6),
+          new THREE.MeshStandardMaterial({ color: 0x5a9e3a })
+        );
+        pad.position.set(Math.cos((i/3)*Math.PI*2)*0.7, 0.5 + i*0.5, Math.sin((i/3)*Math.PI*2)*0.7);
+        pad.scale.set(1.2, 0.9, 1.2);
+        g.add(pad);
+      }
+      const flower = new THREE.Mesh(
+        new THREE.SphereGeometry(0.3, 10, 8),
+        new THREE.MeshStandardMaterial({ color: 0xffcc33 })
+      );
+      flower.position.y = 2; g.add(flower);
+      g.position.set(x, 0, z);
+      return g;
+    }
+  ];
+
+  for (let i = 0; i < 18; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(8, DESERT_RADIUS - 12);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - DESERT_OASIS.x, z - DESERT_OASIS.z) < DESERT_OASIS.r + 3) continue;
+    if (Math.hypot(x - DESERT_CAVE_PORTAL.x, z - DESERT_CAVE_PORTAL.z) < 7) continue;
+    const cactusType = cactusTypes[i % cactusTypes.length];
+    const cactus = cactusType(x, z);
+    scene.add(cactus); desertObjects.push(cactus);
+    desertColliders.push({ x, z, r: 1.2, kind: 'cactus' });
+  }
+
+  // --- Oasis ---
+  // Water
+  const oasisWater = new THREE.Mesh(
+    new THREE.CircleGeometry(DESERT_OASIS.r, 32),
+    new THREE.MeshStandardMaterial({
+      color: 0x44bbdd, transparent: true, opacity: 0.7,
+      roughness: 0.25, metalness: 0.2
+    })
+  );
+  oasisWater.rotation.x = -Math.PI / 2;
+  oasisWater.position.set(DESERT_OASIS.x, 0.05, DESERT_OASIS.z);
+  scene.add(oasisWater); desertObjects.push(oasisWater);
+
+  // Grass ring
+  const grassRing = new THREE.Mesh(
+    new THREE.RingGeometry(DESERT_OASIS.r, DESERT_OASIS.r + 2.5, 32),
+    new THREE.MeshStandardMaterial({ color: 0x6ba84a })
+  );
+  grassRing.rotation.x = -Math.PI / 2;
+  grassRing.position.set(DESERT_OASIS.x, 0.04, DESERT_OASIS.z);
+  scene.add(grassRing); desertObjects.push(grassRing);
+
+  // Palm trees around oasis
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const px = DESERT_OASIS.x + Math.cos(a) * (DESERT_OASIS.r + 4);
+    const pz = DESERT_OASIS.z + Math.sin(a) * (DESERT_OASIS.r + 4);
+    const palmG = new THREE.Group();
+    // Trunk
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.3, 0.4, 4, 6),
+      new THREE.MeshStandardMaterial({ color: 0x8b6a3a })
+    );
+    trunk.position.y = 2; palmG.add(trunk);
+    // Curved fronds
+    for (let f = 0; f < 8; f++) {
+      const frond = new THREE.Mesh(
+        new THREE.BoxGeometry(0.15, 2.5, 1.2),
+        new THREE.MeshStandardMaterial({ color: 0x3fa84a, side: THREE.DoubleSide })
+      );
+      frond.position.y = 3.5;
+      frond.rotation.x = Math.PI / 6;
+      frond.rotation.y = (f / 8) * Math.PI * 2;
+      palmG.add(frond);
+    }
+    // Coconuts
+    for (let c = 0; c < 3; c++) {
+      const coco = new THREE.Mesh(
+        new THREE.SphereGeometry(0.2, 8, 8),
+        new THREE.MeshStandardMaterial({ color: 0x8b6a3a })
+      );
+      coco.position.set(Math.cos((c/3)*Math.PI*2)*0.4, 4.2, Math.sin((c/3)*Math.PI*2)*0.4);
+      palmG.add(coco);
+    }
+    palmG.position.set(px, 0, pz);
+    scene.add(palmG); desertObjects.push(palmG);
+  }
+
+  // --- Desert Cave Portal ---
+  const portalLeft = new THREE.Mesh(
+    new THREE.BoxGeometry(1.2, 5, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0xc4943a, roughness: 0.6 })
+  );
+  portalLeft.position.set(DESERT_CAVE_PORTAL.x - 2.2, 2.5, DESERT_CAVE_PORTAL.z);
+  scene.add(portalLeft); desertObjects.push(portalLeft);
+
+  const portalRight = new THREE.Mesh(
+    new THREE.BoxGeometry(1.2, 5, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0xc4943a, roughness: 0.6 })
+  );
+  portalRight.position.set(DESERT_CAVE_PORTAL.x + 2.2, 2.5, DESERT_CAVE_PORTAL.z);
+  scene.add(portalRight); desertObjects.push(portalRight);
+
+  const portalTop = new THREE.Mesh(
+    new THREE.BoxGeometry(5.5, 1, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0xc4943a, roughness: 0.6 })
+  );
+  portalTop.position.set(DESERT_CAVE_PORTAL.x, 5.2, DESERT_CAVE_PORTAL.z);
+  scene.add(portalTop); desertObjects.push(portalTop);
+
+  const desertPortalGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.5, 4.5),
+    new THREE.MeshBasicMaterial({ color: 0xff9944, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+  );
+  desertPortalGlow.position.set(DESERT_CAVE_PORTAL.x, 2.5, DESERT_CAVE_PORTAL.z);
+  scene.add(desertPortalGlow); desertObjects.push(desertPortalGlow);
+  desertParticles.push({ type: 'portalGlow', mesh: desertPortalGlow });
+
+  const desertPortalLight = new THREE.PointLight(0xff9944, 1.2, 12);
+  desertPortalLight.position.set(DESERT_CAVE_PORTAL.x, 3, DESERT_CAVE_PORTAL.z);
+  scene.add(desertPortalLight); desertObjects.push(desertPortalLight);
+
+  const desertSignPost = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.1, 0.1, 3, 6),
+    new THREE.MeshStandardMaterial({ color: 0x8b6a3a })
+  );
+  desertSignPost.position.set(DESERT_CAVE_PORTAL.x + 3.5, 1.5, DESERT_CAVE_PORTAL.z);
+  scene.add(desertSignPost); desertObjects.push(desertSignPost);
+
+  desertColliders.push({ x: DESERT_CAVE_PORTAL.x - 2.2, z: DESERT_CAVE_PORTAL.z, r: 1, kind: 'portal' });
+  desertColliders.push({ x: DESERT_CAVE_PORTAL.x + 2.2, z: DESERT_CAVE_PORTAL.z, r: 1, kind: 'portal' });
+
+  // --- Tumbleweeds ---
+  for (let i = 0; i < 6; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(20, DESERT_RADIUS - 10);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const tumb = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(rand(0.8, 1.4), 0),
+      new THREE.LineBasicMaterial({ color: 0xb89955 })
+    );
+    tumb.position.set(x, 0.8, z);
+    scene.add(tumb); desertObjects.push(tumb);
+    desertParticles.push({ type: 'tumbleweed', mesh: tumb, x, z, vx: rand(-2, 2), vy: 0, vz: rand(-2, 2), spin: rand(2, 6) });
+  }
+
+  // --- Heat Shimmer Particles ---
+  for (let i = 0; i < 25; i++) {
+    const shimmer = new THREE.Mesh(
+      new THREE.PlaneGeometry(rand(2, 4), rand(2, 4)),
+      new THREE.MeshBasicMaterial({ color: 0xffccaa, transparent: true, opacity: rand(0.02, 0.08), side: THREE.DoubleSide })
+    );
+    shimmer.position.set(rand(-DESERT_RADIUS, DESERT_RADIUS), 0.3, rand(-DESERT_RADIUS, DESERT_RADIUS));
+    shimmer.rotation.x = -Math.PI / 2;
+    scene.add(shimmer); desertObjects.push(shimmer);
+    desertParticles.push({ type: 'shimmer', mesh: shimmer, baseY: shimmer.position.y, phase: Math.random() * Math.PI * 2, speed: rand(0.5, 1.5) });
+  }
+
+  // --- Boundary Colliders ---
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    const x = Math.cos(a) * (DESERT_RADIUS - 2);
+    const z = Math.sin(a) * (DESERT_RADIUS - 2);
+    desertColliders.push({ x, z, r: 4, kind: 'bounds' });
+  }
+})();
+
+// --- Desert Collectible Types ---
+const DESERT_COLLECTIBLE_TYPES = {
+  scarab: {
+    name: 'Golden Scarab',
+    icon: '🪲', pickupRadius: 2, respawnTime: 20,
+    soundFreqs: [880, 1100, 1320], soundType: 'triangle',
+    build: function() {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 10, 8),
+        new THREE.MeshStandardMaterial({ color: 0xd4a840, emissive: 0xaa8820, emissiveIntensity: 0.4 })
+      );
+      body.scale.set(1.4, 0.9, 1.1); body.position.y = 0.3; g.add(body);
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 8, 6),
+        new THREE.MeshStandardMaterial({ color: 0xb89940 })
+      );
+      head.position.set(0, 0.45, 0.35); g.add(head);
+      for (let i = 0; i < 6; i++) {
+        const leg = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 0.2, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0x9a7830 })
+        );
+        leg.position.set((i < 3 ? -0.4 : 0.4), 0.1, -0.3 + (i % 3) * 0.3);
+        g.add(leg);
+      }
+      return g;
+    }
+  },
+  gem: {
+    name: 'Desert Gem',
+    icon: '💎', pickupRadius: 2, respawnTime: 25,
+    soundFreqs: [660, 990, 1320], soundType: 'sine',
+    build: function() {
+      const colors = [0xff6688, 0xffaa44, 0xffff66, 0x88ffff];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      const gem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.35, 0),
+        new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: 0.5, metalness: 0.4 })
+      );
+      gem.position.y = 0.35;
+      return gem;
+    }
+  },
+  waterdrop: {
+    name: 'Water Drop',
+    icon: '💧', pickupRadius: 2, respawnTime: 15,
+    soundFreqs: [523, 784, 1047], soundType: 'sine',
+    build: function() {
+      const g = new THREE.Group();
+      const drop = new THREE.Mesh(
+        new THREE.SphereGeometry(0.3, 12, 10),
+        new THREE.MeshStandardMaterial({ color: 0x44bbdd, transparent: true, opacity: 0.8, roughness: 0.2, metalness: 0.3, emissive: 0x2288bb, emissiveIntensity: 0.3 })
+      );
+      drop.scale.set(0.8, 1.3, 0.8); drop.position.y = 0.4; g.add(drop);
+      return g;
+    }
+  }
+};
+
+const desertInventory = { scarab: 0, gem: 0, waterdrop: 0 };
+const invScarabEl = document.getElementById('inv-scarab');
+const invGemEl = document.getElementById('inv-gem');
+const invWaterEl = document.getElementById('inv-water');
+
+function updateDesertInventoryUI() {
+  invScarabEl.textContent = desertInventory.scarab;
+  invGemEl.textContent = desertInventory.gem;
+  invWaterEl.textContent = desertInventory.waterdrop;
+}
+
+function spawnDesertCollectible(type, x, z) {
+  const cfg = DESERT_COLLECTIBLE_TYPES[type];
+  const mesh = cfg.build();
+  mesh.position.set(x, 0, z);
+  scene.add(mesh); desertObjects.push(mesh);
+  desertCollectibles.push({ type, mesh, x, z, collected: false, respawnTimer: 0, bobPhase: Math.random() * Math.PI * 2 });
+}
+
+function playDesertPickupSound(type) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const cfg = DESERT_COLLECTIBLE_TYPES[type];
+  const now = audioCtx.currentTime;
+  cfg.soundFreqs.forEach((freq, i) => {
+    const osc = audioCtx.createOscillator(); osc.type = cfg.soundType; osc.frequency.value = freq;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, now + i * 0.08);
+    g.gain.linearRampToValueAtTime(0.15, now + i * 0.08 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+    osc.connect(g).connect(audioCtx.destination);
+    osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.35);
+  });
+}
+
+function spawnDesertPickupParticles(x, y, z, color) {
+  for (let i = 0; i < 12; i++) {
+    const p = new THREE.Mesh(
+      new THREE.SphereGeometry(0.08, 6, 6),
+      new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: 0.8, transparent: true, opacity: 1 })
+    );
+    const angle = (i / 12) * Math.PI * 2;
+    p.position.set(x, y + 0.3, z);
+    scene.add(p); desertObjects.push(p);
+    desertPickupParticles.push({ mesh: p, vx: Math.cos(angle) * (2 + Math.random() * 3), vy: 3 + Math.random() * 4, vz: Math.sin(angle) * (2 + Math.random() * 3), life: 0.8 + Math.random() * 0.4 });
+  }
+}
+
+function collectDesertItem(item) {
+  if (item.collected) return;
+  item.collected = true;
+  item.mesh.visible = false;
+  item.respawnTimer = DESERT_COLLECTIBLE_TYPES[item.type].respawnTime;
+  desertInventory[item.type]++;
+  updateDesertInventoryUI();
+  const cfg = DESERT_COLLECTIBLE_TYPES[item.type];
+  spawnDesertPickupParticles(item.x, 0.5, item.z, 0xffaa44);
+  playDesertPickupSound(item.type);
+  playerEmotion.setEmotion('happy', 2);
+  const total = desertInventory.scarab + desertInventory.gem + desertInventory.waterdrop;
+  showToast(cfg.icon + ' +1 ' + cfg.name + '! (' + total + ' total)');
+  if (total >= 10) earn('desertCollector');
+  if (total >= 20) earn('desertHoarder');
+}
+
+function inDesertWater(x, z) {
+  if (currentScene !== 'desert') return false;
+  return Math.hypot(x - DESERT_OASIS.x, z - DESERT_OASIS.z) < DESERT_OASIS.r - 0.5;
+}
+
+// Spawn desert collectibles
+(() => {
+  // Scarabs scattered around
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(15, DESERT_RADIUS - 20);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - DESERT_OASIS.x, z - DESERT_OASIS.z) < DESERT_OASIS.r + 4) continue;
+    if (Math.hypot(x - DESERT_CAVE_PORTAL.x, z - DESERT_CAVE_PORTAL.z) < 6) continue;
+    spawnDesertCollectible('scarab', x, z);
+  }
+  // Gems scattered around
+  for (let i = 0; i < 8; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(12, DESERT_RADIUS - 18);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - DESERT_OASIS.x, z - DESERT_OASIS.z) < DESERT_OASIS.r + 3) continue;
+    if (Math.hypot(x - DESERT_CAVE_PORTAL.x, z - DESERT_CAVE_PORTAL.z) < 5) continue;
+    spawnDesertCollectible('gem', x, z);
+  }
+  // Water drops near oasis
+  for (let i = 0; i < 5; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(2, DESERT_OASIS.r + 5);
+    const x = DESERT_OASIS.x + Math.cos(a) * r;
+    const z = DESERT_OASIS.z + Math.sin(a) * r;
+    spawnDesertCollectible('waterdrop', x, z);
+  }
+})();
+
+// Start in jungle — hide cave, arctic & desert objects
+setSceneVisibility('jungle');
+
+// ===== Clouds =====
+const clouds = [];
+function makeCloud(x, y, z) {
+  const c = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, fog: false, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.05 });
+  const n = 4 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < n; i++) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(rand(2.2, 3.4), 10, 8), mat);
+    puff.position.set(i * rand(2.0, 3.0) - n, rand(-0.5, 0.5), rand(-0.8, 0.8));
+    c.add(puff);
+  }
+  c.position.set(x, y, z);
+  c.rotation.y = Math.random() * Math.PI;
+  scene.add(c);
+  return c;
+}
+for (let i = 0; i < 14; i++) {
+  const a = Math.random() * Math.PI * 2;
+  const r = rand(60, 160);
+  const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  const y = rand(38, 55);
+  clouds.push({ mesh: makeCloud(x, y, z), speed: rand(0.4, 1.0) });
+}
+
+// ===== House with Wardrobe =====
+const HOUSE = { x: -22, z: 20 };
+let WARDROBE = null;
+for (let i = colliders.length - 1; i >= 0; i--) {
+  const c = colliders[i];
+  if (Math.hypot(c.x - HOUSE.x, c.z - HOUSE.z) < 6) colliders.splice(i, 1);
+}
+(() => {
+  const hx = HOUSE.x, hz = HOUSE.z;
+  const W = 8, D = 6, H = 4;
+  const floor = new THREE.Mesh(
+    new THREE.BoxGeometry(W, 0.3, D),
+    new THREE.MeshStandardMaterial({ color: 0x8a5a34 })
+  );
+  floor.position.set(hx, 0.15, hz);
+  floor.receiveShadow = true;
+  scene.add(floor);
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xe8dcbd });
+  const back = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.3), wallMat);
+  back.position.set(hx, H / 2, hz + D / 2);
+  back.castShadow = true; back.receiveShadow = true;
+  scene.add(back);
+  const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.3, H, D), wallMat);
+  leftW.position.set(hx - W / 2, H / 2, hz);
+  leftW.castShadow = true; leftW.receiveShadow = true;
+  scene.add(leftW);
+  const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.3, H, D), wallMat);
+  rightW.position.set(hx + W / 2, H / 2, hz);
+  rightW.castShadow = true; rightW.receiveShadow = true;
+  scene.add(rightW);
+  const doorW = 2.2;
+  const sideW = (W - doorW) / 2;
+  const frontL = new THREE.Mesh(new THREE.BoxGeometry(sideW, H, 0.3), wallMat);
+  frontL.position.set(hx - (doorW / 2 + sideW / 2), H / 2, hz - D / 2);
+  frontL.castShadow = true; frontL.receiveShadow = true;
+  scene.add(frontL);
+  const frontR = new THREE.Mesh(new THREE.BoxGeometry(sideW, H, 0.3), wallMat);
+  frontR.position.set(hx + (doorW / 2 + sideW / 2), H / 2, hz - D / 2);
+  frontR.castShadow = true; frontR.receiveShadow = true;
+  scene.add(frontR);
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW, 1.2, 0.3), wallMat);
+  lintel.position.set(hx, H - 0.6, hz - D / 2);
+  scene.add(lintel);
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0xa83a2a, flatShading: true });
+  const slab = new THREE.PlaneGeometry(W + 0.6, D * 0.65);
+  const r1 = new THREE.Mesh(slab, roofMat);
+  r1.rotation.x = -Math.PI / 4;
+  r1.position.set(hx, H + 1.2, hz - D / 4);
+  r1.castShadow = true;
+  scene.add(r1);
+  const r2 = new THREE.Mesh(slab, roofMat);
+  r2.rotation.x = Math.PI / 4;
+  r2.rotation.y = Math.PI;
+  r2.position.set(hx, H + 1.2, hz + D / 4);
+  r2.castShadow = true;
+  scene.add(r2);
+  const gableShape = new THREE.Shape();
+  gableShape.moveTo(-W / 2 - 0.3, 0);
+  gableShape.lineTo(W / 2 + 0.3, 0);
+  gableShape.lineTo(0, 2.2);
+  gableShape.lineTo(-W / 2 - 0.3, 0);
+  const gable1 = new THREE.Mesh(new THREE.ShapeGeometry(gableShape), roofMat);
+  gable1.position.set(hx, H, hz - D / 2 + 0.02);
+  scene.add(gable1);
+  const gable2 = new THREE.Mesh(new THREE.ShapeGeometry(gableShape), roofMat);
+  gable2.position.set(hx, H, hz + D / 2 - 0.02);
+  gable2.rotation.y = Math.PI;
+  scene.add(gable2);
+  const winFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(1.0, 1.0, 0.1),
+    new THREE.MeshStandardMaterial({ color: 0x6b4423 })
+  );
+  winFrame.position.set(hx + W / 2 - 1.6, 2.2, hz - D / 2 - 0.08);
+  scene.add(winFrame);
+  const winGlass = new THREE.Mesh(
+    new THREE.BoxGeometry(0.8, 0.8, 0.12),
+    new THREE.MeshStandardMaterial({ color: 0xaadfff, transparent: true, opacity: 0.6 })
+  );
+  winGlass.position.set(hx + W / 2 - 1.6, 2.2, hz - D / 2 - 0.15);
+  scene.add(winGlass);
+  WARDROBE = { x: hx - 2, z: hz + D / 2 - 0.7, r: 2.5 };
+  const wMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a });
+  const wMatLight = new THREE.MeshStandardMaterial({ color: 0x7a4e25 });
+  const wBody = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.6, 0.8), wMat);
+  wBody.position.set(WARDROBE.x, 1.3, WARDROBE.z);
+  wBody.castShadow = true; wBody.receiveShadow = true;
+  scene.add(wBody);
+  const wDoorL = new THREE.Mesh(new THREE.BoxGeometry(0.84, 2.3, 0.06), wMatLight);
+  wDoorL.position.set(WARDROBE.x - 0.42, 1.3, WARDROBE.z - 0.42);
+  scene.add(wDoorL);
+  const wDoorR = new THREE.Mesh(new THREE.BoxGeometry(0.84, 2.3, 0.06), wMatLight);
+  wDoorR.position.set(WARDROBE.x + 0.42, 1.3, WARDROBE.z - 0.42);
+  scene.add(wDoorR);
+  const handleMat = new THREE.MeshStandardMaterial({ color: 0xffd54a, metalness: 0.6, roughness: 0.3 });
+  const handleL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), handleMat);
+  handleL.position.set(WARDROBE.x - 0.1, 1.3, WARDROBE.z - 0.46);
+  scene.add(handleL);
+  const handleR = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), handleMat);
+  handleR.position.set(WARDROBE.x + 0.1, 1.3, WARDROBE.z - 0.46);
+  scene.add(handleR);
+  const star = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.18),
+    new THREE.MeshStandardMaterial({ color: 0xffd54a, emissive: 0xffd54a, emissiveIntensity: 0.4 })
+  );
+  star.position.set(WARDROBE.x, 2.3, WARDROBE.z - 0.46);
+  scene.add(star);
+  const rug = new THREE.Mesh(
+    new THREE.CircleGeometry(1.8, 24),
+    new THREE.MeshStandardMaterial({ color: 0xc84848 })
+  );
+  rug.rotation.x = -Math.PI / 2;
+  rug.position.set(hx, 0.31, hz);
+  scene.add(rug);
+  const step = new THREE.Mesh(
+    new THREE.BoxGeometry(2.4, 0.15, 1.0),
+    new THREE.MeshStandardMaterial({ color: 0xa8a29a })
+  );
+  step.position.set(hx, 0.08, hz - D / 2 - 0.6);
+  scene.add(step);
+})();
+
+if (WARDROBE) colliders.push({ x: WARDROBE.x, z: WARDROBE.z, r: 1.1, kind: 'wardrobe' });
+
+// ===== Capybara Builder =====
+function buildCapybara(bodyColor, bellyColor, darkColor) {
+  bodyColor = bodyColor || 0x8b5a2b;
+  bellyColor = bellyColor || 0xb8864d;
+  darkColor = darkColor || 0x6b4420;
+  const g = new THREE.Group();
+  const furMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.85 });
+  const furDark = new THREE.MeshStandardMaterial({ color: darkColor, roughness: 0.9 });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 2.4), furMat);
+  body.position.y = 0.9;
+  body.castShadow = true;
+  g.add(body);
+
+  const belly = new THREE.Mesh(
+    new THREE.BoxGeometry(1.4, 0.4, 2.2),
+    new THREE.MeshStandardMaterial({ color: bellyColor })
+  );
+  belly.position.y = 0.55;
+  g.add(belly);
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 1.1), furMat);
+  head.position.set(0, 1.15, 1.4);
+  head.castShadow = true;
+  g.add(head);
+
+  const snout = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 0.5), furDark);
+  snout.position.set(0, 0.95, 2.05);
+  g.add(snout);
+
+  const nose = new THREE.Mesh(
+    new THREE.BoxGeometry(0.25, 0.12, 0.1),
+    new THREE.MeshStandardMaterial({ color: 0x222222 })
+  );
+  nose.position.set(0, 1.1, 2.28);
+  g.add(nose);
+
+  const scleraMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+  const eyeGroupL = new THREE.Group();
+  const eyeGroupR = new THREE.Group();
+
+  const scleraL = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), scleraMat);
+  eyeGroupL.add(scleraL);
+  const scleraR = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), scleraMat);
+  eyeGroupR.add(scleraR);
+
+  const irisMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1a });
+  const irisL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), irisMat);
+  irisL.position.z = 0.1;
+  eyeGroupL.add(irisL);
+  const irisR = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), irisMat);
+  irisR.position.z = 0.1;
+  eyeGroupR.add(irisR);
+
+  const pupilMat = new THREE.MeshStandardMaterial({ color: 0x000000 });
+  const pupilL = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), pupilMat);
+  pupilL.position.z = 0.155;
+  eyeGroupL.add(pupilL);
+  const pupilR = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), pupilMat);
+  pupilR.position.z = 0.155;
+  eyeGroupR.add(pupilR);
+
+  const shineMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.6
+  });
+  const shineL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), shineMat);
+  shineL.position.set(0.05, 0.05, 0.17);
+  eyeGroupL.add(shineL);
+  const shineR = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), shineMat);
+  shineR.position.set(0.05, 0.05, 0.17);
+  eyeGroupR.add(shineR);
+
+  const lidMat = new THREE.MeshStandardMaterial({ color: bodyColor || 0x8b5a2b, roughness: 0.85 });
+  const lidGeo = new THREE.BoxGeometry(0.38, 0.22, 0.14);
+  const lidL = new THREE.Mesh(lidGeo, lidMat);
+  lidL.position.set(0, 0.2, 0.08);
+  eyeGroupL.add(lidL);
+  const lidR = new THREE.Mesh(lidGeo, lidMat);
+  lidR.position.set(0, 0.2, 0.08);
+  eyeGroupR.add(lidR);
+
+  eyeGroupL.position.set(-0.32, 1.4, 1.82);
+  eyeGroupR.position.set(0.32, 1.4, 1.82);
+  g.add(eyeGroupL);
+  g.add(eyeGroupR);
+
+  const earL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.25, 0.18), furDark);
+  earL.position.set(-0.4, 1.7, 1.25);
+  g.add(earL);
+  const earR = earL.clone(); earR.position.x = 0.4; g.add(earR);
+
+  const legGeo = new THREE.BoxGeometry(0.3, 0.7, 0.35);
+  const legs = [];
+  const legPos = [[-0.55, 0.35, 0.8], [0.55, 0.35, 0.8], [-0.55, 0.35, -0.8], [0.55, 0.35, -0.8]];
+  legPos.forEach(p => {
+    const leg = new THREE.Mesh(legGeo, furDark);
+    leg.position.set(p[0], p[1], p[2]);
+    leg.castShadow = true;
+    g.add(leg);
+    legs.push(leg);
+  });
+
+  const eyes = {
+    left: { group: eyeGroupL, sclera: scleraL, iris: irisL, pupil: pupilL, shine: shineL, lid: lidL },
+    right: { group: eyeGroupR, sclera: scleraR, iris: irisR, pupil: pupilR, shine: shineR, lid: lidR },
+  };
+
+  return { group: g, body: body, legs: legs, eyes: eyes };
+}
+
+// ===== Emotion System =====
+const EMOTION_STATES = {
+  neutral:   { lidY: 0.20, pupilScale: 1.0, irisY: 0.0,  eyeScaleY: 1.0, shineScale: 1.0 },
+  happy:     { lidY: 0.20, pupilScale: 1.2, irisY: 0.01, eyeScaleY: 0.78, shineScale: 1.4 },
+  sad:       { lidY: 0.10, pupilScale: 0.85, irisY: -0.03, eyeScaleY: 0.85, shineScale: 0.5 },
+  surprised: { lidY: 0.24, pupilScale: 1.5, irisY: 0.0,  eyeScaleY: 1.2, shineScale: 1.3 },
+  sleepy:    { lidY: 0.06, pupilScale: 0.8, irisY: -0.02, eyeScaleY: 0.7, shineScale: 0.6 },
+};
+
+class EmotionController {
+  constructor(eyes) {
+    this.eyes = eyes;
+    this.current = 'neutral';
+    this.target = 'neutral';
+    this.blend = 1.0;
+    this.lerpSpeed = 3.0;
+    this.vals = { ...EMOTION_STATES.neutral };
+    this.blinkTimer = 2 + Math.random() * 4;
+    this.blinkPhase = 0;
+    this.blinkDuration = 0.15;
+    this.blinkLidY = 0.2;
+    this.emotionTimer = 0;
+    this.idleTime = 0;
+  }
+
+  setEmotion(name, duration) {
+    if (!EMOTION_STATES[name]) return;
+    if (name === this.target && this.emotionTimer > 0) {
+      this.emotionTimer = Math.max(this.emotionTimer, duration || 3);
+      return;
+    }
+    this.target = name;
+    this.blend = 0;
+    this.emotionTimer = duration || 3;
+    if (name !== 'neutral') this.idleTime = 0;
+  }
+
+  update(dt, isIdle) {
+    if (isIdle) {
+      this.idleTime += dt;
+    } else {
+      this.idleTime = 0;
+      if (this.target === 'sleepy') this.setEmotion('neutral', 0);
+    }
+    if (this.idleTime > 12 && this.target === 'neutral') {
+      this.setEmotion('sleepy', 999);
+    }
+    if (this.target !== 'neutral' && this.target !== 'sleepy') {
+      this.emotionTimer -= dt;
+      if (this.emotionTimer <= 0) {
+        this.target = 'neutral';
+        this.blend = 0;
+      }
+    }
+    if (this.blend < 1) {
+      this.blend = Math.min(1, this.blend + dt * this.lerpSpeed);
+    }
+    const tgt = EMOTION_STATES[this.target];
+    const spd = dt * this.lerpSpeed;
+    for (const key in tgt) {
+      this.vals[key] += (tgt[key] - this.vals[key]) * Math.min(1, spd);
+    }
+    if (this.target !== 'surprised') {
+      this.blinkTimer -= dt;
+      if (this.blinkTimer <= 0 && this.blinkPhase === 0) {
+        this.blinkPhase = this.blinkDuration;
+        this.blinkTimer = 2 + Math.random() * 4;
+        if (this.target === 'sleepy') this.blinkTimer = 1 + Math.random() * 2;
+      }
+    }
+    let lidOverride = null;
+    if (this.blinkPhase > 0) {
+      this.blinkPhase -= dt;
+      const t = 1 - (this.blinkPhase / this.blinkDuration);
+      const blinkCurve = t < 0.5 ? t * 2 : (1 - t) * 2;
+      lidOverride = this.vals.lidY * (1 - blinkCurve) + (-0.02) * blinkCurve;
+      if (this.blinkPhase <= 0) this.blinkPhase = 0;
+    }
+    const finalLidY = lidOverride !== null ? lidOverride : this.vals.lidY;
+    this._applyToEye(this.eyes.left, finalLidY);
+    this._applyToEye(this.eyes.right, finalLidY);
+  }
+
+  _applyToEye(eye, lidY) {
+    eye.lid.position.y = lidY;
+    const ps = this.vals.pupilScale;
+    eye.pupil.scale.set(ps, ps, ps);
+    eye.iris.position.y = this.vals.irisY;
+    eye.pupil.position.y = this.vals.irisY;
+    eye.group.scale.y = this.vals.eyeScaleY;
+    const ss = this.vals.shineScale;
+    eye.shine.scale.set(ss, ss, ss);
+  }
+}
+
+// ===== Player =====
+const capyParts = buildCapybara();
+const capy = capyParts.group;
+const body = capyParts.body;
+const legs = capyParts.legs;
+const playerEmotion = new EmotionController(capyParts.eyes);
+capy.position.set(0, 0, 0);
+scene.add(capy);
+
+// ===== Outfit System =====
+capy.userData.outfit = { hat: [], shoes: [], clothes: [] };
+
+function clearSlot(slot) {
+  for (const m of capy.userData.outfit[slot]) {
+    if (m.parent) m.parent.remove(m);
+  }
+  capy.userData.outfit[slot] = [];
+}
+
+function buildTruckerCap() {
+  const g = new THREE.Group();
+  const cap = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.52, 0.52, 0.3, 16),
+    new THREE.MeshStandardMaterial({ color: 0x2a6cb5 })
+  );
+  cap.position.y = 0.15; cap.castShadow = true; g.add(cap);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 0.45), new THREE.MeshStandardMaterial({ color: 0x111111 }));
+  visor.position.set(0, 0.02, 0.5); g.add(visor);
+  g.position.set(0, 2.0, 1.3); capy.add(g); capy.userData.outfit.hat.push(g);
+}
+function buildWitchHat() {
+  const g = new THREE.Group();
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.1, 18), new THREE.MeshStandardMaterial({ color: 0x1a0a2e }));
+  g.add(brim);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.3, 16), new THREE.MeshStandardMaterial({ color: 0x2a0f4f }));
+  cone.position.y = 0.65; cone.rotation.z = 0.12; cone.castShadow = true; g.add(cone);
+  g.position.set(0, 2.05, 1.3); capy.add(g); capy.userData.outfit.hat.push(g);
+}
+function buildCrown() {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.28, 16), new THREE.MeshStandardMaterial({ color: 0xffd54a, metalness: 0.6, roughness: 0.3 }));
+  base.position.y = 0.14; base.castShadow = true; g.add(base);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.3, 8), new THREE.MeshStandardMaterial({ color: 0xffd54a, metalness: 0.6 }));
+    spike.position.set(Math.cos(a) * 0.45, 0.42, Math.sin(a) * 0.45);
+    g.add(spike);
+  }
+  g.position.set(0, 2.0, 1.3); capy.add(g); capy.userData.outfit.hat.push(g);
+}
+function buildBanana() {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffe642 });
+  const capMesh = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat);
+  capMesh.scale.set(1.1, 0.65, 1.1); g.add(capMesh);
+  g.position.set(0, 2.05, 1.3); capy.add(g); capy.userData.outfit.hat.push(g);
+}
+
+function addShoeToLeg(leg, color, options) {
+  options = options || {};
+  const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.55), new THREE.MeshStandardMaterial({ color: color }));
+  shoe.position.set(0, -0.4, 0.08); shoe.castShadow = true;
+  leg.add(shoe); capy.userData.outfit.shoes.push(shoe);
+  if (options.stripe) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.06, 0.56), new THREE.MeshStandardMaterial({ color: options.stripe }));
+    s.position.set(0, -0.34, 0.08); leg.add(s); capy.userData.outfit.shoes.push(s);
+  }
+  if (options.heel) {
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.35, 0.14), new THREE.MeshStandardMaterial({ color: options.heelColor || color }));
+    h.position.set(0, -0.5, -0.15); leg.add(h); capy.userData.outfit.shoes.push(h);
+  }
+  if (options.bootTop) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.5, 0.4), new THREE.MeshStandardMaterial({ color: color }));
+    t.position.set(0, -0.05, 0); leg.add(t); capy.userData.outfit.shoes.push(t);
+  }
+}
+function buildSneakers() { for (const leg of legs) addShoeToLeg(leg, 0xffffff, { stripe: 0xff3344 }); }
+function buildHeels()    { for (const leg of legs) addShoeToLeg(leg, 0xd71a5c, { heel: true, heelColor: 0x8a1240 }); }
+function buildBoots()    { for (const leg of legs) addShoeToLeg(leg, 0x5a3a1a, { bootTop: true }); }
+
+function buildCape() {
+  const cape = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.0, 1, 4), new THREE.MeshStandardMaterial({ color: 0xcc0000, side: THREE.DoubleSide }));
+  cape.position.set(0, 1.3, -1.0); cape.rotation.x = 0.15;
+  capy.add(cape); capy.userData.outfit.clothes.push(cape);
+  const s = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.03), new THREE.MeshStandardMaterial({ color: 0xffd54a }));
+  s.position.set(0, 1.5, -0.02); capy.add(s); capy.userData.outfit.clothes.push(s);
+}
+function buildSpidey() {
+  const red = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.05, 2.45), new THREE.MeshStandardMaterial({ color: 0xd12424 }));
+  red.position.set(0, 0.9, 0); capy.add(red); capy.userData.outfit.clothes.push(red);
+  const blue = new THREE.Mesh(new THREE.BoxGeometry(1.67, 0.45, 2.47), new THREE.MeshStandardMaterial({ color: 0x1f3cbf }));
+  blue.position.set(0, 0.6, 0); capy.add(blue); capy.userData.outfit.clothes.push(blue);
+}
+function buildXmas() {
+  const bands = [
+    { y: 1.25, color: 0xc8302e, h: 0.3 },
+    { y: 0.95, color: 0x146d3b, h: 0.3 },
+    { y: 0.65, color: 0xc8302e, h: 0.3 },
+  ];
+  for (const b of bands) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.65, b.h, 2.45), new THREE.MeshStandardMaterial({ color: b.color }));
+    m.position.set(0, b.y, 0); capy.add(m); capy.userData.outfit.clothes.push(m);
+  }
+}
+
+const outfitBuilders = {
+  hat:     { none: null, trucker: buildTruckerCap, witch: buildWitchHat, crown: buildCrown, banana: buildBanana },
+  shoes:   { none: null, sneakers: buildSneakers,  heels: buildHeels,    boots: buildBoots },
+  clothes: { none: null, cape: buildCape,          spidey: buildSpidey,  xmas: buildXmas },
+};
+function applyOutfit(slot, id) {
+  clearSlot(slot);
+  const fn = outfitBuilders[slot][id];
+  if (fn) fn();
+  document.querySelectorAll('.outfit-btn[data-slot="' + slot + '"]').forEach(b => {
+    b.classList.toggle('active', b.dataset.id === id);
+  });
+}
+document.querySelectorAll('.outfit-btn').forEach(b => {
+  b.addEventListener('click', () => { applyOutfit(b.dataset.slot, b.dataset.id); b.blur(); });
+});
+const wardrobeEl = document.getElementById('wardrobe');
+
+// ===== Capybara Color Customization (PB-004) =====
+const CAPY_COLORS = [
+  { name: 'Brown',    body: 0x8b5a2b, belly: 0xb8864d, dark: 0x6b4420, css: '#8b5a2b' },
+  { name: 'Pink',     body: 0xe88aa5, belly: 0xf4b8c8, dark: 0xc06a85, css: '#e88aa5' },
+  { name: 'Blue',     body: 0x5b9bd5, belly: 0x8ec4e8, dark: 0x3a78b0, css: '#5b9bd5' },
+  { name: 'Green',    body: 0x6abf69, belly: 0x9ae09a, dark: 0x4a9a4a, css: '#6abf69' },
+  { name: 'Orange',   body: 0xe89850, belly: 0xf4c48a, dark: 0xc07030, css: '#e89850' },
+  { name: 'Purple',   body: 0x9b6bbf, belly: 0xc4a0e0, dark: 0x7a4aa0, css: '#9b6bbf' },
+  { name: 'Golden',   body: 0xd4a840, belly: 0xecd080, dark: 0xb08620, css: '#d4a840' },
+  { name: 'White',    body: 0xe8e0d8, belly: 0xfaf5f0, dark: 0xc0b8b0, css: '#e8e0d8' },
+  { name: 'Red',      body: 0xcc4444, belly: 0xe88a7a, dark: 0xa03030, css: '#cc4444' },
+  { name: 'Lavender', body: 0xb4a0d8, belly: 0xd4c8ee, dark: 0x9480b8, css: '#b4a0d8' },
+  { name: 'Peach',    body: 0xf0b890, belly: 0xf8d8c0, dark: 0xd09870, css: '#f0b890' },
+  { name: 'Teal',     body: 0x50b0a0, belly: 0x88d4c8, dark: 0x309080, css: '#50b0a0' },
+];
+let currentCapyColorIndex = 0;
+
+function colorCapybara(colorIndex) {
+  const c = CAPY_COLORS[colorIndex];
+  currentCapyColorIndex = colorIndex;
+  const furColor = new THREE.Color(c.body);
+  const darkColor = new THREE.Color(c.dark);
+  const bellyColor = new THREE.Color(c.belly);
+  // Body and head share furMat — updating body updates head too
+  capyParts.body.material.color.set(furColor);
+  // Belly (2nd child of group)
+  const bellyMesh = capy.children[1];
+  if (bellyMesh && bellyMesh.isMesh) bellyMesh.material.color.set(bellyColor);
+  // Snout uses furDark (4th child, index 3)
+  const snoutMesh = capy.children[3];
+  if (snoutMesh && snoutMesh.isMesh) snoutMesh.material.color.set(darkColor);
+  // Ears (indices 7, 8 — after nose, eyeGroupL, eyeGroupR)
+  const earL = capy.children[7];
+  const earR = capy.children[8];
+  if (earL && earL.isMesh) earL.material.color.set(darkColor);
+  if (earR && earR.isMesh) earR.material.color.set(darkColor);
+  // Legs (indices 9-12)
+  for (let i = 9; i <= 12; i++) {
+    const leg = capy.children[i];
+    if (leg && leg.isMesh) leg.material.color.set(darkColor);
+  }
+  // Eyelids must match body color
+  capyParts.eyes.left.lid.material.color.set(furColor);
+  capyParts.eyes.right.lid.material.color.set(furColor);
+  // Update swatch UI
+  document.querySelectorAll('.color-swatch').forEach(function(s, i) {
+    s.classList.toggle('active', i === colorIndex);
+  });
+}
+
+// Build color swatches in wardrobe UI
+(function initColorSwatches() {
+  var container = document.getElementById('color-swatches');
+  CAPY_COLORS.forEach(function(c, i) {
+    var swatch = document.createElement('div');
+    swatch.className = 'color-swatch' + (i === 0 ? ' active' : '');
+    swatch.style.backgroundColor = c.css;
+    swatch.title = c.name;
+    swatch.addEventListener('click', function() { colorCapybara(i); });
+    container.appendChild(swatch);
+  });
+})();
+
+// ===== NPC Capybaras =====
+const npcs = [];
+const npcColors = [
+  [0x6a4a25, 0x9a7040, 0x4a2e15],
+  [0xaa6a30, 0xcb934a, 0x7a4220],
+  [0x7a4430, 0xa46a4a, 0x4a2810],
+  [0x8a6a44, 0xb99670, 0x5a4430],
+];
+for (let i = 0; i < 4; i++) {
+  const c = npcColors[i % npcColors.length];
+  const parts = buildCapybara(c[0], c[1], c[2]);
+  let x, z, tries = 0, ok = false;
+  while (tries < 30 && !ok) {
+    x = rand(-70, 70); z = rand(-70, 70);
+    ok = Math.hypot(x, z) > 15 && awayFromPond(x, z, 3) &&
+         Math.hypot(x - HOUSE.x, z - HOUSE.z) > 8;
+    tries++;
+  }
+  parts.group.position.set(x, 0, z);
+  scene.add(parts.group);
+  npcs.push({
+    group: parts.group, body: parts.body, legs: parts.legs,
+    emotion: new EmotionController(parts.eyes),
+    heading: Math.random() * Math.PI * 2,
+    nextTurn: 1 + Math.random() * 3,
+    speed: 1.8 + Math.random() * 1.2,
+    walkT: 0,
+  });
+}
+
+// ===== Turtles =====
+const turtles = [];
+function makeTurtle(x, z) {
+  const g = new THREE.Group();
+  const shell = new THREE.Mesh(
+    new THREE.SphereGeometry(1.1, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x4a7c2a, flatShading: true })
+  );
+  shell.scale.y = 0.7; shell.position.y = 0.45;
+  shell.castShadow = true; shell.receiveShadow = true; g.add(shell);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const patch = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshStandardMaterial({ color: 0x2d5016 }));
+    patch.position.set(Math.cos(a) * 0.6, 0.85, Math.sin(a) * 0.6);
+    patch.scale.y = 0.3; g.add(patch);
+  }
+  const belly2 = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 0.95, 0.3, 14), new THREE.MeshStandardMaterial({ color: 0xb89968 }));
+  belly2.position.y = 0.3; g.add(belly2);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshStandardMaterial({ color: 0x6aa642 }));
+  head.position.set(0, 0.5, 1.1); head.scale.z = 1.3; head.castShadow = true; g.add(head);
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+  for (const sx of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), eyeMat);
+    eye.position.set(sx * 0.15, 0.6, 1.35); g.add(eye);
+  }
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x4a7c2a });
+  const legGeo = new THREE.BoxGeometry(0.3, 0.25, 0.4);
+  const legPos = [[-0.65, 0.13, 0.55], [0.65, 0.13, 0.55], [-0.65, 0.13, -0.55], [0.65, 0.13, -0.55]];
+  const tLegs = legPos.map(p => {
+    const l = new THREE.Mesh(legGeo, legMat);
+    l.position.set(p[0], p[1], p[2]); l.castShadow = true; g.add(l);
+    return l;
+  });
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 6), new THREE.MeshStandardMaterial({ color: 0x4a7c2a }));
+  tail.rotation.x = -Math.PI / 2; tail.position.set(0, 0.4, -1.05); g.add(tail);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  return {
+    group: g, legs: tLegs,
+    heading: Math.random() * Math.PI * 2,
+    lastHeading: 0,
+    nextTurn: 1 + Math.random() * 3,
+    speed: 1.0 + Math.random() * 0.6,
+    shellRadius: 1.05, shellTopY: 0.78,
+    dx: 0, dz: 0, walkT: 0,
+  };
+}
+for (let i = 0; i < 6; i++) {
+  let x, z, tries = 0, ok = false;
+  while (tries < 30 && !ok) {
+    x = rand(-70, 70); z = rand(-70, 70);
+    ok = Math.hypot(x, z) > 10 && awayFromPond(x, z, 2) &&
+         Math.hypot(x - HOUSE.x, z - HOUSE.z) > 7 &&
+         !colliders.some(c => Math.hypot(x - c.x, z - c.z) < c.r + 1.5);
+    tries++;
+  }
+  const t = makeTurtle(x, z);
+  t.lastHeading = t.heading;
+  turtles.push(t);
+}
+
+// ===== Achievements =====
+const achvs = {
+  jump:      { label: 'First Jump!',     id: 'a-jump'      },
+  turtle:    { label: 'Ride a Turtle!',   id: 'a-turtle'    },
+  tree:      { label: 'Hug a Tree!',      id: 'a-tree'      },
+  swim:      { label: 'Go Swimming!',     id: 'a-swim'      },
+  friend:    { label: 'Meet a Friend!',   id: 'a-friend'    },
+  cave:      { label: 'Cave Explorer!',   id: 'a-cave'      },
+  collector: { label: 'Cave Collector!',  id: 'a-collector'  },
+  hoarder:   { label: 'Cave Hoarder!',    id: 'a-hoarder'   },
+  arctic:         { label: 'Arctic Explorer!',  id: 'a-arctic'         },
+  frostcollector: { label: 'Frost Collector!',  id: 'a-frostcollector' },
+  pizza:     { label: 'Pizza Chef!',      id: 'a-pizza'     },
+  pizzaparty: { label: 'Pizza Party!',    id: 'a-pizzaparty' },
+  desertCollector: { label: 'Desert Collector!', id: 'a-desertCollector' },
+  desertHoarder:   { label: 'Desert Hoarder!',  id: 'a-desertHoarder'   },
+};
+const earned = new Set();
+const toastEl = document.getElementById('toast');
+const countEl = document.getElementById('achv-count');
+let toastTimer = 0;
+function showToast(text) {
+  toastEl.textContent = text;
+  toastEl.classList.add('show');
+  toastTimer = 2.8;
+}
+function earn(key) {
+  if (earned.has(key)) return;
+  earned.add(key);
+  const row = document.getElementById(achvs[key].id);
+  if (row) { row.classList.add('got'); row.textContent = 'OK ' + achvs[key].label.replace('!', ''); }
+  countEl.textContent = earned.size + '/' + Object.keys(achvs).length;
+  showToast('Achievement: ' + achvs[key].label);
+  playerEmotion.setEmotion('happy', 4);
+}
+
+// ===== Pizza Quest System =====
+const BAKER_POS = { x: 50, z: 45 };
+
+// Clear trees/rocks near baker
+for (let i = colliders.length - 1; i >= 0; i--) {
+  const c = colliders[i];
+  if (Math.hypot(c.x - BAKER_POS.x, c.z - BAKER_POS.z) < 10) {
+    if (c.kind === 'tree' || c.kind === 'rock') colliders.splice(i, 1);
+  }
+}
+
+// --- Build Baker Kitchen Area ---
+(() => {
+  const bx = BAKER_POS.x, bz = BAKER_POS.z;
+
+  // Stone floor/patio
+  const patio = new THREE.Mesh(
+    new THREE.CircleGeometry(5, 24),
+    new THREE.MeshStandardMaterial({ color: 0xb8a898 })
+  );
+  patio.rotation.x = -Math.PI / 2;
+  patio.position.set(bx, 0.03, bz);
+  patio.receiveShadow = true;
+  scene.add(patio);
+  jungleObjects.push(patio);
+
+  // Brick oven
+  const ovenBase = new THREE.Mesh(
+    new THREE.BoxGeometry(2.5, 1.8, 2.0),
+    new THREE.MeshStandardMaterial({ color: 0xc45a3a, flatShading: true })
+  );
+  ovenBase.position.set(bx + 3, 0.9, bz + 2);
+  ovenBase.castShadow = true; ovenBase.receiveShadow = true;
+  scene.add(ovenBase);
+  jungleObjects.push(ovenBase);
+  colliders.push({ x: bx + 3, z: bz + 2, r: 1.8, kind: 'rock' });
+
+  // Oven dome
+  const ovenDome = new THREE.Mesh(
+    new THREE.SphereGeometry(1.3, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0xd86848, flatShading: true })
+  );
+  ovenDome.position.set(bx + 3, 1.8, bz + 2);
+  ovenDome.castShadow = true;
+  scene.add(ovenDome);
+  jungleObjects.push(ovenDome);
+
+  // Oven opening (dark)
+  const ovenOpening = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.9, 0.8),
+    new THREE.MeshStandardMaterial({ color: 0x1a0a00, side: THREE.DoubleSide })
+  );
+  ovenOpening.position.set(bx + 3, 1.0, bz + 0.99);
+  scene.add(ovenOpening);
+  jungleObjects.push(ovenOpening);
+
+  // Fire glow inside oven
+  const fireGlow = new THREE.PointLight(0xff6622, 0.8, 6);
+  fireGlow.position.set(bx + 3, 1.0, bz + 1.5);
+  scene.add(fireGlow);
+  jungleObjects.push(fireGlow);
+
+  // Chimney
+  const chimney = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.3, 0.35, 1.8, 8),
+    new THREE.MeshStandardMaterial({ color: 0x8a4a30 })
+  );
+  chimney.position.set(bx + 3, 3.2, bz + 2.5);
+  chimney.castShadow = true;
+  scene.add(chimney);
+  jungleObjects.push(chimney);
+
+  // Wooden counter
+  const counter = new THREE.Mesh(
+    new THREE.BoxGeometry(3.0, 0.8, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0x8a6a3a })
+  );
+  counter.position.set(bx - 1, 0.4, bz + 2.5);
+  counter.castShadow = true; counter.receiveShadow = true;
+  scene.add(counter);
+  jungleObjects.push(counter);
+  colliders.push({ x: bx - 1, z: bz + 2.5, r: 1.8, kind: 'rock' });
+
+  // Counter legs
+  for (const lx of [-1.2, 1.2]) {
+    const leg = new THREE.Mesh(
+      new THREE.BoxGeometry(0.15, 0.8, 0.15),
+      new THREE.MeshStandardMaterial({ color: 0x6b4a25 })
+    );
+    leg.position.set(bx - 1 + lx, 0.4, bz + 2.5);
+    scene.add(leg);
+    jungleObjects.push(leg);
+  }
+
+  // Checkered tablecloth
+  const cloth = new THREE.Mesh(
+    new THREE.BoxGeometry(3.1, 0.05, 1.3),
+    new THREE.MeshStandardMaterial({ color: 0xff4444 })
+  );
+  cloth.position.set(bx - 1, 0.83, bz + 2.5);
+  scene.add(cloth);
+  jungleObjects.push(cloth);
+
+  // White stripes on cloth
+  for (let i = -1; i <= 1; i++) {
+    const stripe = new THREE.Mesh(
+      new THREE.BoxGeometry(0.3, 0.06, 1.3),
+      new THREE.MeshStandardMaterial({ color: 0xffffff })
+    );
+    stripe.position.set(bx - 1 + i * 0.8, 0.835, bz + 2.5);
+    scene.add(stripe);
+    jungleObjects.push(stripe);
+  }
+
+  // Sign post with "PIZZA" text area
+  const signPost = new THREE.Mesh(
+    new THREE.BoxGeometry(0.2, 3.0, 0.2),
+    new THREE.MeshStandardMaterial({ color: 0x6b4423 })
+  );
+  signPost.position.set(bx - 3, 1.5, bz - 2);
+  scene.add(signPost); jungleObjects.push(signPost);
+
+  const signBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(2.8, 1.2, 0.15),
+    new THREE.MeshStandardMaterial({ color: 0xffeedd })
+  );
+  signBoard.position.set(bx - 3, 2.8, bz - 2);
+  scene.add(signBoard); jungleObjects.push(signBoard);
+
+  // Red border on sign
+  const signBorder = new THREE.Mesh(
+    new THREE.BoxGeometry(3.0, 1.4, 0.12),
+    new THREE.MeshStandardMaterial({ color: 0xcc3333 })
+  );
+  signBorder.position.set(bx - 3, 2.8, bz - 2.01);
+  scene.add(signBorder); jungleObjects.push(signBorder);
+
+  // Little pizza decoration on sign
+  const pizzaDeco = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.35, 0.35, 0.08, 12),
+    new THREE.MeshStandardMaterial({ color: 0xffc040, emissive: 0xffa020, emissiveIntensity: 0.2 })
+  );
+  pizzaDeco.rotation.x = Math.PI / 2;
+  pizzaDeco.position.set(bx - 3, 2.8, bz - 1.9);
+  scene.add(pizzaDeco); jungleObjects.push(pizzaDeco);
+
+  // Pepperoni dots on pizza sign
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.5;
+    const dot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.08, 6, 6),
+      new THREE.MeshStandardMaterial({ color: 0xcc2222 })
+    );
+    dot.position.set(bx - 3 + Math.cos(a) * 0.18, 2.8 + Math.sin(a) * 0.18, bz - 1.88);
+    scene.add(dot); jungleObjects.push(dot);
+  }
+
+  // Little stools around counter
+  for (let i = 0; i < 2; i++) {
+    const stool = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.35, 0.3, 0.6, 8),
+      new THREE.MeshStandardMaterial({ color: 0x8a5a30 })
+    );
+    stool.position.set(bx - 1.5 + i * 1.5, 0.3, bz + 1.0);
+    stool.castShadow = true;
+    scene.add(stool); jungleObjects.push(stool);
+  }
+
+  // Flower pots for decoration
+  for (let i = 0; i < 3; i++) {
+    const a = -0.8 + i * 0.8;
+    const pot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.2, 0.15, 0.3, 8),
+      new THREE.MeshStandardMaterial({ color: 0xcc6633 })
+    );
+    pot.position.set(bx + a * 2, 0.15, bz - 3);
+    scene.add(pot); jungleObjects.push(pot);
+    const flower = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 8, 6),
+      new THREE.MeshStandardMaterial({ color: [0xff6688, 0xffcc33, 0xff88dd][i] })
+    );
+    flower.position.set(bx + a * 2, 0.45, bz - 3);
+    scene.add(flower); jungleObjects.push(flower);
+  }
+})();
+
+// --- Baker NPC (special capybara with chef hat) ---
+const bakerParts = buildCapybara(0xaa7040, 0xd0a060, 0x7a4820);
+const bakerNPC = bakerParts.group;
+const bakerEmotion = new EmotionController(bakerParts.eyes);
+bakerNPC.position.set(BAKER_POS.x + 1, 0, BAKER_POS.z);
+bakerNPC.rotation.y = -Math.PI / 2;
+scene.add(bakerNPC);
+
+// Chef hat on baker
+(() => {
+  const hat = new THREE.Group();
+  // White chef toque base
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.55, 0.55, 0.2, 16),
+    new THREE.MeshStandardMaterial({ color: 0xffffff })
+  );
+  base.position.y = 0.1;
+  hat.add(base);
+  // Puffy top
+  const puff = new THREE.Mesh(
+    new THREE.SphereGeometry(0.55, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0xffffff })
+  );
+  puff.position.y = 0.45;
+  puff.scale.y = 1.3;
+  hat.add(puff);
+  hat.position.set(0, 2.0, 1.3);
+  bakerNPC.add(hat);
+})();
+
+// Apron on baker
+(() => {
+  const apron = new THREE.Mesh(
+    new THREE.BoxGeometry(1.2, 0.8, 0.05),
+    new THREE.MeshStandardMaterial({ color: 0xffffff })
+  );
+  apron.position.set(0, 0.7, 1.22);
+  bakerNPC.add(apron);
+  // Apron strings
+  const str = new THREE.Mesh(
+    new THREE.BoxGeometry(0.06, 0.5, 0.04),
+    new THREE.MeshStandardMaterial({ color: 0xffffff })
+  );
+  str.position.set(-0.5, 1.0, 1.22);
+  bakerNPC.add(str);
+  const str2 = str.clone();
+  str2.position.x = 0.5;
+  bakerNPC.add(str2);
+})();
+
+// --- Pizza Ingredients Definition ---
+const PIZZA_INGREDIENTS = [
+  { name: 'Tomato',    icon: '\uD83C\uDF45', color: 0xff3333, emissive: 0xcc1111,
+    build: function() {
+      const g = new THREE.Group();
+      const tom = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshStandardMaterial({ color: 0xff3333, emissive: 0xcc1111, emissiveIntensity: 0.3 }));
+      tom.position.y = 0.35; g.add(tom);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.15, 6), new THREE.MeshStandardMaterial({ color: 0x33aa33 }));
+      stem.position.y = 0.7; g.add(stem);
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.03, 0.08), new THREE.MeshStandardMaterial({ color: 0x33aa33 }));
+      leaf.position.set(0.05, 0.68, 0); g.add(leaf);
+      return g;
+    }
+  },
+  { name: 'Cheese',    icon: '\uD83E\uDDC0', color: 0xffcc00, emissive: 0xccaa00,
+    build: function() {
+      const g = new THREE.Group();
+      // Wedge shape using a box with rotation
+      const wedge = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.6), new THREE.MeshStandardMaterial({ color: 0xffcc00, emissive: 0xccaa00, emissiveIntensity: 0.2 }));
+      wedge.position.y = 0.3; wedge.rotation.z = 0.15; g.add(wedge);
+      // Holes
+      for (let i = 0; i < 3; i++) {
+        const hole = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), new THREE.MeshStandardMaterial({ color: 0xddaa00 }));
+        hole.position.set((Math.random()-0.5)*0.3, 0.2+Math.random()*0.2, 0.31);
+        g.add(hole);
+      }
+      return g;
+    }
+  },
+  { name: 'Mushroom',  icon: '\uD83C\uDF44', color: 0xddaa88, emissive: 0xaa8866,
+    build: function() {
+      const g = new THREE.Group();
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.4, 8), new THREE.MeshStandardMaterial({ color: 0xeeddcc }));
+      stem.position.y = 0.2; g.add(stem);
+      const capMesh = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8, 0, Math.PI*2, 0, Math.PI/2), new THREE.MeshStandardMaterial({ color: 0xddaa88, emissive: 0xaa8866, emissiveIntensity: 0.2 }));
+      capMesh.position.y = 0.4; g.add(capMesh);
+      return g;
+    }
+  },
+  { name: 'Basil',     icon: '\uD83C\uDF3F', color: 0x33bb33, emissive: 0x228822,
+    build: function() {
+      const g = new THREE.Group();
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x33bb33, emissive: 0x228822, emissiveIntensity: 0.3, side: THREE.DoubleSide });
+      for (let i = 0; i < 4; i++) {
+        const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.22), leafMat);
+        leaf.position.set((Math.random()-0.5)*0.15, 0.2 + i * 0.12, 0);
+        leaf.rotation.set(0.3 - i*0.15, (i/4)*Math.PI*2, 0.2);
+        g.add(leaf);
+      }
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.5, 6), new THREE.MeshStandardMaterial({ color: 0x228822 }));
+      stem.position.y = 0.25; g.add(stem);
+      return g;
+    }
+  },
+  { name: 'Pepperoni', icon: '\uD83C\uDF55', color: 0xcc3322, emissive: 0x991111,
+    build: function() {
+      const g = new THREE.Group();
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0xcc3322, emissive: 0x991111, emissiveIntensity: 0.2 }));
+      disc.position.y = 0.25; g.add(disc);
+      // Speckles
+      for (let i = 0; i < 5; i++) {
+        const sp = new THREE.Mesh(new THREE.SphereGeometry(0.03, 4, 4), new THREE.MeshStandardMaterial({ color: 0x881111 }));
+        const a = (i/5)*Math.PI*2;
+        sp.position.set(Math.cos(a)*0.15, 0.32, Math.sin(a)*0.15);
+        g.add(sp);
+      }
+      return g;
+    }
+  },
+];
+
+// Ingredient spawn positions (scattered around jungle, away from hazards)
+const ingredientSpawns = [];
+const ingredientMeshes = [];
+const pizzaCollected = new Set();
+let pizzaQuestState = 'inactive'; // inactive, active, baking, complete
+let pizzaScore = 0;
+let bakerSpeechTimer = 0;
+let pizzaBakeTimer = 0;
+let pizzaRewardTimer = 0;
+let questCompletions = 0;
+
+function spawnPizzaIngredients() {
+  // Remove old meshes
+  for (const item of ingredientMeshes) {
+    if (item.mesh.parent) item.mesh.parent.remove(item.mesh);
+    if (item.glow) scene.remove(item.glow);
+  }
+  ingredientMeshes.length = 0;
+  ingredientSpawns.length = 0;
+  pizzaCollected.clear();
+
+  // Pick positions spread around jungle
+  const positions = [
+    { x: -45, z: -35 }, // near cave area
+    { x: 20,  z: -55 }, // far south
+    { x: -30, z: 60  }, // north
+    { x: 70,  z: -10 }, // far east
+    { x: -65, z: 10  }, // far west
+  ];
+
+  // Shuffle a bit for variety
+  for (let i = positions.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [positions[i], positions[j]] = [positions[j], positions[i]];
+  }
+
+  for (let i = 0; i < PIZZA_INGREDIENTS.length; i++) {
+    const ingr = PIZZA_INGREDIENTS[i];
+    const pos = positions[i];
+    // Nudge away from colliders
+    let px = pos.x + rand(-3, 3);
+    let pz = pos.z + rand(-3, 3);
+
+    const mesh = ingr.build();
+    mesh.position.set(px, 0, pz);
+    scene.add(mesh);
+
+    // Glowing ring beneath
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.5, 0.7, 16),
+      new THREE.MeshStandardMaterial({ color: ingr.color, emissive: ingr.emissive, emissiveIntensity: 0.6, transparent: true, opacity: 0.6, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(px, 0.05, pz);
+    scene.add(ring);
+
+    ingr.mesh = mesh;
+    ingr.ring = ring;
+    ingredientMeshes.push({ mesh: mesh, glow: ring, index: i, x: px, z: pz, bobPhase: Math.random() * Math.PI * 2 });
+    ingredientSpawns.push({ x: px, z: pz, name: ingr.name });
+  }
+}
+
+// Quest UI elements
+const bakerSpeechEl = document.getElementById('baker-speech');
+const bakerMsgEl = bakerSpeechEl.querySelector('.baker-msg');
+const bakerHintEl = document.getElementById('baker-hint');
+const questPanelEl = document.getElementById('quest-panel');
+const questIngrEl = document.getElementById('quest-ingredients');
+const bakingOverlay = document.getElementById('baking-overlay');
+const pizzaRewardEl = document.getElementById('pizza-reward');
+
+function updateQuestUI() {
+  if (pizzaQuestState === 'active') {
+    questPanelEl.style.display = 'block';
+    let html = '';
+    for (let i = 0; i < PIZZA_INGREDIENTS.length; i++) {
+      const ingr = PIZZA_INGREDIENTS[i];
+      const got = pizzaCollected.has(ingr.name);
+      html += '<div class="ingr-row' + (got ? ' collected' : '') + '">';
+      html += '<span class="ingr-icon">' + ingr.icon + '</span>';
+      html += '<span>' + ingr.name + '</span>';
+      if (got) html += ' <span class="ingr-check">OK</span>';
+      html += '</div>';
+    }
+    questIngrEl.innerHTML = html;
+  } else {
+    questPanelEl.style.display = 'none';
+  }
+}
+
+function showBakerSpeech(msg, duration) {
+  bakerMsgEl.textContent = msg;
+  bakerSpeechEl.style.display = 'block';
+  bakerSpeechTimer = duration || 4;
+}
+
+function getIngredientHint() {
+  // Find first uncollected ingredient and give a directional hint
+  for (let i = 0; i < PIZZA_INGREDIENTS.length; i++) {
+    if (!pizzaCollected.has(PIZZA_INGREDIENTS[i].name) && ingredientSpawns[i]) {
+      const sp = ingredientSpawns[i];
+      const dx = sp.x - capy.position.x;
+      const dz = sp.z - capy.position.z;
+      let dir = '';
+      if (Math.abs(dx) > Math.abs(dz)) {
+        dir = dx > 0 ? 'to the east' : 'to the west';
+      } else {
+        dir = dz > 0 ? 'to the north' : 'to the south';
+      }
+      return 'I smell ' + PIZZA_INGREDIENTS[i].name + ' somewhere ' + dir + '!';
+    }
+  }
+  return 'You got everything! Bring them back to me!';
+}
+
+function playPickupJingle() {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const now = audioCtx.currentTime;
+  const notes = [523, 659, 784, 1047];
+  notes.forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, now + i * 0.06);
+    g.gain.linearRampToValueAtTime(0.18, now + i * 0.06 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.3);
+    osc.connect(g).connect(audioCtx.destination);
+    osc.start(now + i * 0.06); osc.stop(now + i * 0.06 + 0.3);
+  });
+}
+
+function playBakingSound() {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const now = audioCtx.currentTime;
+  // Sizzle
+  const bufLen = audioCtx.sampleRate * 2;
+  const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < bufLen; i++) d[i] = (Math.random() * 2 - 1) * 0.08;
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+  const bpf = audioCtx.createBiquadFilter();
+  bpf.type = 'bandpass'; bpf.frequency.value = 3000; bpf.Q.value = 2;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0, now);
+  g.gain.linearRampToValueAtTime(0.08, now + 0.3);
+  g.gain.setValueAtTime(0.08, now + 1.5);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
+  src.connect(bpf).connect(g).connect(audioCtx.destination);
+  src.start(now); src.stop(now + 2.5);
+}
+
+function playPizzaDoneSound() {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const now = audioCtx.currentTime;
+  // Triumphant fanfare
+  const fanfare = [523, 659, 784, 1047, 1319];
+  fanfare.forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, now + i * 0.12);
+    g.gain.linearRampToValueAtTime(0.2, now + i * 0.12 + 0.04);
+    g.gain.setValueAtTime(0.2, now + i * 0.12 + 0.2);
+    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.6);
+    osc.connect(g).connect(audioCtx.destination);
+    osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.6);
+  });
+}
+
+function startBakingSequence() {
+  pizzaQuestState = 'baking';
+  questPanelEl.style.display = 'none';
+  bakingOverlay.classList.add('active');
+  playBakingSound();
+
+  // Baking takes 3 seconds
+  pizzaBakeTimer = 3.0;
+}
+
+function completePizza() {
+  bakingOverlay.classList.remove('active');
+  pizzaRewardEl.classList.add('active');
+  playPizzaDoneSound();
+  pizzaRewardTimer = 3.0;
+  playerEmotion.setEmotion('happy', 4);
+  showToast('Pizza is ready! Find the baby capybaras!');
+}
+
+function resetPizzaQuest() {
+  pizzaQuestState = 'inactive';
+  pizzaCollected.clear();
+  // Remove old ingredient meshes
+  for (const item of ingredientMeshes) {
+    if (item.mesh.parent) item.mesh.parent.remove(item.mesh);
+    if (item.glow) scene.remove(item.glow);
+  }
+  ingredientMeshes.length = 0;
+  ingredientSpawns.length = 0;
+  updateQuestUI();
+}
+
+
+// ===== Baby Capybara Pizza Delivery System =====
+let pizzaCarrying = false;
+let babyCapybaras = [];
+let babyCapyObjects = [];
+let pizzaFloatMesh = null;
+let feastTimer = 0;
+let feastParticles = [];
+let babyCapyHintTimer = 0;
+
+// Baby capybara positions - a cozy spot in the jungle
+const BABY_CAPY_SPOT = { x: -35, z: 35 };
+
+function buildBabyCapybara(bodyColor, bellyColor, darkColor) {
+  const parts = buildCapybara(bodyColor, bellyColor, darkColor);
+  // Scale down to ~55% - they're babies!
+  parts.group.scale.set(0.55, 0.55, 0.55);
+  // Add a tiny flower on head for cuteness
+  const flowerG = new THREE.Group();
+  const petalMat = new THREE.MeshStandardMaterial({ color: 0xff69b4, emissive: 0xff1493, emissiveIntensity: 0.3 });
+  for (let i = 0; i < 5; i++) {
+    const petal = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), petalMat);
+    const a = (i / 5) * Math.PI * 2;
+    petal.position.set(Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12);
+    petal.scale.set(1, 0.5, 1);
+    flowerG.add(petal);
+  }
+  const center = new THREE.Mesh(
+    new THREE.SphereGeometry(0.08, 6, 6),
+    new THREE.MeshStandardMaterial({ color: 0xffff00, emissive: 0xffaa00, emissiveIntensity: 0.4 })
+  );
+  flowerG.add(center);
+  flowerG.position.set(0.2, 1.85, 1.3);
+  parts.group.add(flowerG);
+  return parts;
+}
+
+function spawnBabyCapybaras() {
+  // Remove old ones if any
+  for (const bc of babyCapyObjects) {
+    if (bc.group.parent) bc.group.parent.remove(bc.group);
+  }
+  babyCapyObjects = [];
+  babyCapybaras = [];
+
+  // Spawn 2 baby capybaras near BABY_CAPY_SPOT
+  const babyColors = [
+    [0xc48a5a, 0xe0b888, 0x8a6030],  // Light golden
+    [0xd4956a, 0xf0c8a0, 0x9a6840],  // Peachy
+  ];
+  const offsets = [
+    { x: -1.5, z: 0, rot: Math.PI / 4 },
+    { x: 1.5, z: 0.5, rot: -Math.PI / 4 },
+  ];
+
+  for (let i = 0; i < 2; i++) {
+    const c = babyColors[i];
+    const parts = buildBabyCapybara(c[0], c[1], c[2]);
+    const bx = BABY_CAPY_SPOT.x + offsets[i].x;
+    const bz = BABY_CAPY_SPOT.z + offsets[i].z;
+    parts.group.position.set(bx, 0, bz);
+    parts.group.rotation.y = offsets[i].rot;
+    scene.add(parts.group);
+    jungleObjects.push(parts.group);
+    const emotion = new EmotionController(parts.eyes);
+    babyCapyObjects.push({
+      group: parts.group, body: parts.body, legs: parts.legs,
+      emotion: emotion, walkT: 0,
+    });
+    babyCapybaras.push(parts.group);
+  }
+
+  // Add a small blanket/picnic area under them
+  const blanket = new THREE.Mesh(
+    new THREE.CircleGeometry(3, 16),
+    new THREE.MeshStandardMaterial({ color: 0xff9999, roughness: 0.9, side: THREE.DoubleSide })
+  );
+  blanket.rotation.x = -Math.PI / 2;
+  blanket.position.set(BABY_CAPY_SPOT.x, 0.05, BABY_CAPY_SPOT.z);
+  scene.add(blanket);
+  jungleObjects.push(blanket);
+
+  // Add a little checkered pattern
+  const blanket2 = new THREE.Mesh(
+    new THREE.CircleGeometry(2.2, 16),
+    new THREE.MeshStandardMaterial({ color: 0xffcccc, roughness: 0.9, side: THREE.DoubleSide })
+  );
+  blanket2.rotation.x = -Math.PI / 2;
+  blanket2.position.set(BABY_CAPY_SPOT.x, 0.06, BABY_CAPY_SPOT.z);
+  scene.add(blanket2);
+  jungleObjects.push(blanket2);
+
+  // Small glowing marker above them so player can find them
+  const marker = new THREE.Mesh(
+    new THREE.SphereGeometry(0.4, 8, 8),
+    new THREE.MeshStandardMaterial({ color: 0xff69b4, emissive: 0xff1493, emissiveIntensity: 0.8, transparent: true, opacity: 0.6 })
+  );
+  marker.position.set(BABY_CAPY_SPOT.x, 3.5, BABY_CAPY_SPOT.z);
+  scene.add(marker);
+  jungleObjects.push(marker);
+  // Store reference for animation
+  window._babyMarker = marker;
+
+  // Add a little sign
+  const signPost = new THREE.Mesh(
+    new THREE.BoxGeometry(0.2, 2, 0.2),
+    new THREE.MeshStandardMaterial({ color: 0x8B4513 })
+  );
+  signPost.position.set(BABY_CAPY_SPOT.x + 3.5, 1, BABY_CAPY_SPOT.z);
+  scene.add(signPost);
+  jungleObjects.push(signPost);
+  const signBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(2.5, 0.8, 0.15),
+    new THREE.MeshStandardMaterial({ color: 0xDEB887 })
+  );
+  signBoard.position.set(BABY_CAPY_SPOT.x + 3.5, 2.1, BABY_CAPY_SPOT.z);
+  scene.add(signBoard);
+  jungleObjects.push(signBoard);
+}
+
+// Create floating pizza mesh for carrying
+function createFloatingPizza() {
+  const pg = new THREE.Group();
+  // Pizza base
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.6, 0.6, 0.1, 12),
+    new THREE.MeshStandardMaterial({ color: 0xf5c542, roughness: 0.6 })
+  );
+  pg.add(base);
+  // Sauce
+  const sauce = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.5, 0.5, 0.04, 12),
+    new THREE.MeshStandardMaterial({ color: 0xcc3300 })
+  );
+  sauce.position.y = 0.06;
+  pg.add(sauce);
+  // Cheese blobs
+  const cheeseMat = new THREE.MeshStandardMaterial({ color: 0xffdd44 });
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const blob = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 6), cheeseMat);
+    blob.position.set(Math.cos(a) * 0.3, 0.1, Math.sin(a) * 0.3);
+    blob.scale.y = 0.4;
+    pg.add(blob);
+  }
+  // Pepperoni
+  const pepMat = new THREE.MeshStandardMaterial({ color: 0x8B0000 });
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.3;
+    const pep = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.03, 8), pepMat);
+    pep.position.set(Math.cos(a) * 0.25, 0.12, Math.sin(a) * 0.25);
+    pg.add(pep);
+  }
+  return pg;
+}
+
+function startCarryingPizza() {
+  pizzaCarrying = true;
+  pizzaQuestState = 'delivering';
+  // Create floating pizza above capybara
+  pizzaFloatMesh = createFloatingPizza();
+  scene.add(pizzaFloatMesh);
+  // Show carry indicator
+  document.getElementById('pizza-carry-indicator').classList.add('active');
+  // Show hint to find baby capybaras
+  showBabyCapyHint('Find the baby capybaras and share the pizza!');
+  // Spawn baby capys if not already there
+  if (babyCapybaras.length === 0) {
+    spawnBabyCapybaras();
+  }
+}
+
+function showBabyCapyHint(text) {
+  const el = document.getElementById('baby-capy-hint');
+  el.textContent = text;
+  el.classList.add('show');
+  babyCapyHintTimer = 5.0;
+}
+
+function playFeastSound() {
+  if (!audioCtx) return;
+  // Happy sparkly melody
+  const notes = [523, 659, 784, 880, 1047, 880, 784];
+  notes.forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime + i * 0.12);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.12 + 0.3);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(audioCtx.currentTime + i * 0.12);
+    osc.stop(audioCtx.currentTime + i * 0.12 + 0.3);
+  });
+  // Add a warm chord at the end
+  setTimeout(() => {
+    if (!audioCtx) return;
+    [523, 659, 784].forEach(freq => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.0);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime);
+      osc.stop(audioCtx.currentTime + 1.0);
+    });
+  }, 900);
+}
+
+function spawnFeastParticles() {
+  // Heart and star particles around the feast spot
+  const colors = [0xff69b4, 0xff1493, 0xffb6c1, 0xff6eb4, 0xffd700, 0xff4500];
+  for (let i = 0; i < 30; i++) {
+    const mat = new THREE.MeshStandardMaterial({
+      color: colors[i % colors.length],
+      emissive: colors[i % colors.length],
+      emissiveIntensity: 0.6,
+      transparent: true, opacity: 1.0,
+    });
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.08 + Math.random() * 0.06, 6, 6), mat);
+    const angle = Math.random() * Math.PI * 2;
+    const radius = Math.random() * 2;
+    p.position.set(
+      BABY_CAPY_SPOT.x + Math.cos(angle) * radius,
+      0.5 + Math.random() * 2,
+      BABY_CAPY_SPOT.z + Math.sin(angle) * radius
+    );
+    scene.add(p);
+    feastParticles.push({
+      mesh: p,
+      vy: 1.5 + Math.random() * 2,
+      vx: (Math.random() - 0.5) * 2,
+      vz: (Math.random() - 0.5) * 2,
+      life: 2.5 + Math.random() * 1.5,
+    });
+  }
+}
+
+function startPizzaFeast() {
+  pizzaCarrying = false;
+  pizzaQuestState = 'feasting';
+  // Hide carry indicator
+  document.getElementById('pizza-carry-indicator').classList.remove('active');
+  document.getElementById('baby-capy-hint').classList.remove('show');
+  // Remove floating pizza
+  if (pizzaFloatMesh) { scene.remove(pizzaFloatMesh); pizzaFloatMesh = null; }
+
+  // Place a pizza on the blanket between the babies
+  const feastPizza = createFloatingPizza();
+  feastPizza.position.set(BABY_CAPY_SPOT.x, 0.2, BABY_CAPY_SPOT.z);
+  feastPizza.scale.set(1.2, 1.2, 1.2);
+  scene.add(feastPizza);
+  jungleObjects.push(feastPizza);
+
+  // Turn babies to face the pizza
+  for (const bc of babyCapyObjects) {
+    const angle = Math.atan2(
+      BABY_CAPY_SPOT.x - bc.group.position.x,
+      BABY_CAPY_SPOT.z - bc.group.position.z
+    );
+    bc.group.rotation.y = angle;
+    bc.emotion.setEmotion('happy', 10);
+  }
+
+  // Move player capybara to sit near them
+  playerEmotion.setEmotion('happy', 10);
+
+  // Show feast overlay
+  playFeastSound();
+  spawnFeastParticles();
+  feastTimer = 5.0;
+  document.getElementById('pizza-feast-overlay').classList.add('active');
+
+  // Remove the pink marker
+  if (window._babyMarker) { scene.remove(window._babyMarker); window._babyMarker = null; }
+
+  // After feast completes, award achievement
+  setTimeout(() => {
+    document.getElementById('pizza-feast-overlay').classList.remove('active');
+    pizzaQuestState = 'complete';
+    pizzaScore += 100;
+    questCompletions++;
+    earn('pizza');
+    earn('pizzaparty');
+    showToast('Pizza Party! +100 points!');
+  }, 5000);
+}
+
+// ===== Controls =====
+const keys = {};
+addEventListener('keydown', e => { keys[e.code] = true; });
+addEventListener('keyup', e => { keys[e.code] = false; });
+let camYaw = 0, camPitch = 0.35;
+
+// ===== Physics =====
+let velY = 0;
+const gravity = -22;
+const jumpPower = 9;
+let onGround = true;
+const moveSpeed = 7;
+const swimSpeed = 3.5;
+let heading = 0;
+let walkT = 0;
+let wasSwimming = false;
+let fKeyDown = false;
+
+function collidesSolid(nx, nz) {
+  const activeColliders = currentScene === 'jungle' ? colliders :
+                          currentScene === 'arctic' ? arcticColliders :
+                          currentScene === 'desert' ? desertColliders : caveColliders;
+  for (const c of activeColliders) {
+    if (Math.hypot(nx - c.x, nz - c.z) < c.r + 0.6) return c;
+  }
+  if (currentScene === 'jungle') {
+    if (Math.abs(nx) > WORLD || Math.abs(nz) > WORLD) return { kind: 'bounds' };
+  }
+  if (currentScene === 'arctic') {
+    if (Math.abs(nx) > ARCTIC_RADIUS || Math.abs(nz) > ARCTIC_RADIUS) return { kind: 'bounds' };
+  }
+  if (currentScene === 'desert') {
+    if (Math.abs(nx) > DESERT_RADIUS || Math.abs(nz) > DESERT_RADIUS) return { kind: 'bounds' };
+  }
+  return null;
+}
+
+const CAVE_POOL_POS = { x: -12, z: -8, r: 7 };
+function inCaveWater(x, z) {
+  if (currentScene !== 'cave') return false;
+  return Math.hypot(x - CAVE_POOL_POS.x, z - CAVE_POOL_POS.z) < CAVE_POOL_POS.r - 0.5;
+}
+
+// ===== Main loop =====
+let prev = performance.now();
+function animate(now) {
+  const dt = Math.min(0.05, (now - prev) / 1000);
+  prev = now;
+
+  for (const c of clouds) {
+    c.mesh.position.x += c.speed * dt;
+    if (c.mesh.position.x > 200) c.mesh.position.x = -200;
+  }
+
+  for (const t of turtles) {
+    if (currentScene !== 'jungle') break;
+    t.lastHeading = t.heading;
+    t.nextTurn -= dt;
+    if (t.nextTurn <= 0) {
+      t.heading += (Math.random() - 0.5) * Math.PI * 0.9;
+      t.nextTurn = 2 + Math.random() * 4;
+    }
+    const step = t.speed * dt;
+    const tdx = Math.sin(t.heading) * step;
+    const tdz = Math.cos(t.heading) * step;
+    const nx = t.group.position.x + tdx;
+    const nz = t.group.position.z + tdz;
+    let blocked = Math.abs(nx) > 80 || Math.abs(nz) > 80 || inWater(nx, nz);
+    if (!blocked) {
+      for (const c of colliders) {
+        if (Math.hypot(nx - c.x, nz - c.z) < c.r + 1.2) { blocked = true; break; }
+      }
+    }
+    if (blocked) {
+      t.heading += Math.PI + (Math.random() - 0.5) * 0.8;
+      t.dx = 0; t.dz = 0;
+    } else {
+      t.group.position.x = nx;
+      t.group.position.z = nz;
+      t.dx = tdx; t.dz = tdz;
+      t.walkT += dt * 6;
+    }
+    let tdy = t.heading - t.group.rotation.y;
+    while (tdy > Math.PI) tdy -= Math.PI * 2;
+    while (tdy < -Math.PI) tdy += Math.PI * 2;
+    t.group.rotation.y += tdy * Math.min(1, dt * 3);
+    const s = Math.sin(t.walkT) * 0.4;
+    t.legs[0].rotation.x =  s; t.legs[3].rotation.x =  s;
+    t.legs[1].rotation.x = -s; t.legs[2].rotation.x = -s;
+  }
+
+  for (const n of npcs) {
+    if (currentScene !== 'jungle') break;
+    n.nextTurn -= dt;
+    if (n.nextTurn <= 0) {
+      n.heading += (Math.random() - 0.5) * Math.PI;
+      n.nextTurn = 2 + Math.random() * 3;
+    }
+    const step = n.speed * dt;
+    const ndx = Math.sin(n.heading) * step;
+    const ndz = Math.cos(n.heading) * step;
+    const nx = n.group.position.x + ndx;
+    const nz = n.group.position.z + ndz;
+    let blocked = Math.abs(nx) > 85 || Math.abs(nz) > 85 || inWater(nx, nz);
+    if (!blocked) {
+      for (const c of colliders) {
+        if (Math.hypot(nx - c.x, nz - c.z) < c.r + 0.9) { blocked = true; break; }
+      }
+    }
+    if (blocked) {
+      n.heading += Math.PI + (Math.random() - 0.5) * 0.7;
+    } else {
+      n.group.position.x = nx;
+      n.group.position.z = nz;
+      n.walkT += dt * 8;
+    }
+    let ndy = n.heading - n.group.rotation.y;
+    while (ndy > Math.PI) ndy -= Math.PI * 2;
+    while (ndy < -Math.PI) ndy += Math.PI * 2;
+    n.group.rotation.y += ndy * Math.min(1, dt * 5);
+    const ws = Math.sin(n.walkT) * 0.4;
+    n.legs[0].rotation.x =  ws; n.legs[3].rotation.x =  ws;
+    n.legs[1].rotation.x = -ws; n.legs[2].rotation.x = -ws;
+    const distToPlayer = Math.hypot(capy.position.x - n.group.position.x, capy.position.z - n.group.position.z);
+    if (distToPlayer < 3) {
+      n.emotion.setEmotion('happy', 2);
+    }
+    n.emotion.update(dt, !blocked ? false : true);
+  }
+
+  if (keys['KeyQ']) camYaw -= 1.5 * dt;
+  if (keys['KeyE']) camYaw += 1.5 * dt;
+
+  let fx = 0, fz = 0;
+  if (keys['KeyW'] || keys['ArrowUp'])    fz += 1;
+  if (keys['KeyS'] || keys['ArrowDown'])  fz -= 1;
+  if (keys['KeyA'] || keys['ArrowLeft'])  fx += 1;
+  if (keys['KeyD'] || keys['ArrowRight']) fx -= 1;
+
+  const swimming = (currentScene === 'jungle' && inWater(capy.position.x, capy.position.z)) ||
+                    inCaveWater(capy.position.x, capy.position.z) ||
+                    inDesertWater(capy.position.x, capy.position.z);
+  if (swimming && !wasSwimming) playerEmotion.setEmotion('surprised', 2);
+  wasSwimming = swimming;
+  if (swimming && currentScene === 'jungle') earn('swim');
+
+  const isMoving = fx !== 0 || fz !== 0;
+  if (isMoving) {
+    const len = Math.hypot(fx, fz);
+    fx /= len; fz /= len;
+    const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+    const dirX = fx * cy + fz * sy;
+    const dirZ = -fx * sy + fz * cy;
+    const onIce = onArcticIce(capy.position.x, capy.position.z);
+    const speed = swimming ? swimSpeed : onIce ? moveSpeed * 1.4 : moveSpeed;
+    const step = speed * dt;
+    const nx = capy.position.x + dirX * step;
+    const nz = capy.position.z + dirZ * step;
+
+    const hitX = collidesSolid(nx, capy.position.z);
+    if (!hitX) capy.position.x = nx;
+    else if (hitX.kind === 'tree') { earn('tree'); playerEmotion.setEmotion('surprised', 2); }
+
+    const hitZ = collidesSolid(capy.position.x, nz);
+    if (!hitZ) capy.position.z = nz;
+    else if (hitZ.kind === 'tree') { earn('tree'); playerEmotion.setEmotion('surprised', 2); }
+
+    // Ice sliding momentum
+    if (onIce) {
+      window._iceVelX = (window._iceVelX || 0) * 0.97 + dirX * step * 0.05;
+      window._iceVelZ = (window._iceVelZ || 0) * 0.97 + dirZ * step * 0.05;
+    } else {
+      window._iceVelX = (window._iceVelX || 0) * 0.85;
+      window._iceVelZ = (window._iceVelZ || 0) * 0.85;
+    }
+
+    heading = Math.atan2(dirX, dirZ);
+    walkT += dt * 10;
+
+    let camDy = heading - camYaw;
+    while (camDy > Math.PI) camDy -= Math.PI * 2;
+    while (camDy < -Math.PI) camDy += Math.PI * 2;
+    camYaw += camDy * Math.min(1, dt * 2.5);
+  } else {
+    walkT *= 0.9;
+    window._iceVelX = (window._iceVelX || 0) * 0.92;
+    window._iceVelZ = (window._iceVelZ || 0) * 0.92;
+  }
+
+  // Apply ice sliding
+  if (Math.abs(window._iceVelX || 0) > 0.001 || Math.abs(window._iceVelZ || 0) > 0.001) {
+    const iceNX = capy.position.x + (window._iceVelX || 0);
+    const iceNZ = capy.position.z + (window._iceVelZ || 0);
+    if (!collidesSolid(iceNX, capy.position.z)) capy.position.x = iceNX;
+    else window._iceVelX = 0;
+    if (!collidesSolid(capy.position.x, iceNZ)) capy.position.z = iceNZ;
+    else window._iceVelZ = 0;
+  }
+
+  if (keys['Space'] && onGround) {
+    velY = jumpPower;
+    onGround = false;
+    earn('jump');
+    playerEmotion.setEmotion('surprised', 1.5);
+  }
+
+  // Gravity & vertical position update
+  velY += gravity * dt;
+  capy.position.y += velY * dt;
+  if (capy.position.y <= 0) {
+    capy.position.y = 0;
+    velY = 0;
+    onGround = true;
+  }
+
+  // Turtle push
+  for (const turtle of turtles) {
+    const td = Math.hypot(capy.position.x - turtle.group.position.x, capy.position.z - turtle.group.position.z);
+    if (td < 1.8) {
+      const hd = Math.atan2(turtle.group.position.x - capy.position.x, turtle.group.position.z - capy.position.z) - heading;
+      turtle.group.position.x += Math.sin(heading) * dt * 3;
+      turtle.group.position.z += Math.cos(heading) * dt * 3;
+      heading += hd;
+      earn('turtle');
+      playerEmotion.setEmotion('happy', 2);
+      break;
+    }
+  }
+
+  let dyH = heading - capy.rotation.y;
+  while (dyH > Math.PI) dyH -= Math.PI * 2;
+  while (dyH < -Math.PI) dyH += Math.PI * 2;
+  capy.rotation.y += dyH * Math.min(1, dt * 10);
+
+  if (currentScene === 'jungle') {
+    for (const n of npcs) {
+      const d = Math.hypot(capy.position.x - n.group.position.x, capy.position.z - n.group.position.z);
+      if (d < 1.5) { earn('friend'); playerEmotion.setEmotion('happy', 3); }
+    }
+  }
+
+  if (WARDROBE && currentScene === 'jungle') {
+    const wd = Math.hypot(capy.position.x - WARDROBE.x, capy.position.z - WARDROBE.z);
+    wardrobeEl.style.display = (wd < WARDROBE.r) ? 'block' : 'none';
+  } else {
+    wardrobeEl.style.display = 'none';
+  }
+
+  // ===== Scene Transition Triggers =====
+  if (!transitioning) {
+    if (currentScene === 'jungle') {
+      const distToCave = Math.hypot(capy.position.x - CAVE_ENTRANCE.x, capy.position.z - CAVE_ENTRANCE.z);
+      if (distToCave < 2.5) {
+        transitionToScene('cave', 'jungle');
+        playerEmotion.setEmotion('surprised', 2);
+      } else if (distToCave < 8) {
+        caveHintEl.textContent = 'Walk into the cave to explore!';
+        caveHintEl.classList.add('show');
+      } else {
+        caveHintEl.classList.remove('show');
+      }
+    } else if (currentScene === 'cave') {
+      let showingHint = false;
+      for (const world of WORLD_EXITS) {
+        const dist = Math.hypot(capy.position.x - world.position.x, capy.position.z - world.position.z);
+        if (dist < 2.5) {
+          transitionToScene(world.id, world.id);
+          playerEmotion.setEmotion(world.id === 'jungle' ? 'happy' : 'surprised', 2);
+          showingHint = false;
+          break;
+        } else if (dist < 7 && !showingHint) {
+          caveHintEl.textContent = world.transitionText.hint;
+          caveHintEl.classList.add('show');
+          showingHint = true;
+        }
+      }
+      if (!showingHint) {
+        caveHintEl.classList.remove('show');
+      }
+    } else if (currentScene === 'arctic') {
+      const distToPortal = Math.hypot(capy.position.x - ARCTIC_CAVE_PORTAL.x, capy.position.z - ARCTIC_CAVE_PORTAL.z);
+      if (distToPortal < 2.5) {
+        transitionToScene('cave', 'arctic');
+        playerEmotion.setEmotion('surprised', 2);
+      } else if (distToPortal < 7) {
+        caveHintEl.textContent = 'Walk through to return to the Crystal Cave!';
+        caveHintEl.classList.add('show');
+      } else {
+        caveHintEl.classList.remove('show');
+      }
+    } else if (currentScene === 'desert') {
+      const distToPortal = Math.hypot(capy.position.x - DESERT_CAVE_PORTAL.x, capy.position.z - DESERT_CAVE_PORTAL.z);
+      if (distToPortal < 2.5) {
+        transitionToScene('cave', 'desert');
+        playerEmotion.setEmotion('surprised', 2);
+      } else if (distToPortal < 7) {
+        caveHintEl.textContent = 'Walk through to return to the Crystal Cave!';
+        caveHintEl.classList.add('show');
+      } else {
+        caveHintEl.classList.remove('show');
+      }
+    }
+  }
+
+  // ===== Cave Particle Animation =====
+  if (currentScene === 'cave') {
+    const t = now / 1000;
+    for (const p of caveParticles) {
+      if (p.isPortalParticle) {
+        const angle = t * p.speedY + p.phaseY;
+        p.mesh.position.x = p.portalX + Math.cos(angle) * p.ampX;
+        p.mesh.position.y = p.baseY + Math.sin(angle) * p.ampY;
+        p.mesh.position.z = p.portalZ + Math.sin(angle * 0.7) * 0.5 + 0.3;
+        p.mesh.material.opacity = 0.4 + Math.sin(t * 3 + p.phaseX) * 0.3;
+      } else {
+        p.mesh.position.y = p.baseY + Math.sin(t * p.speedY + p.phaseY) * p.ampY;
+        p.mesh.position.x = p.baseX + Math.sin(t * p.speedX + p.phaseX) * p.ampX;
+        const pulse = 0.4 + Math.sin(t * 2 + p.phaseY) * 0.25;
+        p.mesh.material.opacity = pulse;
+      }
+    }
+    for (const pg of portalGlows) {
+      pg.mesh.material.opacity = 0.25 + Math.sin(t * 2 + pg.world.position.x) * 0.15;
+      pg.mesh.scale.setScalar(1 + Math.sin(t * 1.5 + pg.world.position.z) * 0.1);
+    }
+    for (const cl of caveLights) {
+      if (cl.isPointLight && cl.intensity > 0) {
+        cl.intensity = cl.userData.baseIntensity * (0.85 + Math.sin(t * 1.5 + (cl.position.x * 0.5)) * 0.15);
+      }
+    }
+  }
+
+  // ===== Collectible Items Update (Cave) =====
+  if (currentScene === 'cave') {
+    for (const item of collectibles) {
+      if (item.collected) {
+        item.respawnTimer -= dt;
+        if (item.respawnTimer <= 0) {
+          item.collected = false;
+          item.mesh.visible = true;
+        }
+      } else {
+        const bob = Math.sin(now / 1000 * 2 + item.bobPhase) * 0.15;
+        item.mesh.position.y = bob;
+        item.mesh.rotation.y += dt * 0.8;
+        const dist = Math.hypot(capy.position.x - item.x, capy.position.z - item.z);
+        if (dist < COLLECTIBLE_TYPES[item.type].pickupRadius) {
+          collectItem(item);
+        }
+      }
+    }
+    for (let i = pickupParticles.length - 1; i >= 0; i--) {
+      const p = pickupParticles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        scene.remove(p.mesh);
+        pickupParticles.splice(i, 1);
+        continue;
+      }
+      p.mesh.position.x += p.vx * dt;
+      p.mesh.position.y += p.vy * dt;
+      p.mesh.position.z += p.vz * dt;
+      p.vy -= 12 * dt;
+      p.mesh.material.opacity = Math.max(0, p.life / 0.8);
+      const s = 0.5 + p.life * 0.5;
+      p.mesh.scale.set(s, s, s);
+    }
+    const caveInvEl = document.getElementById('cave-inv');
+    caveInvEl.classList.add('show');
+  } else {
+    const caveInvEl = document.getElementById('cave-inv');
+    caveInvEl.classList.remove('show');
+  }
+
+  // ===== Arctic Particle Animation =====
+  if (currentScene === 'arctic') {
+    const t = now / 1000;
+    for (const p of arcticParticles) {
+      if (p.type === 'snow') {
+        p.mesh.position.y -= p.speedY * dt;
+        p.mesh.position.x = p.baseX + Math.sin(t * p.drift + p.phase) * 2;
+        if (p.mesh.position.y < 0) {
+          p.mesh.position.y = p.maxY;
+          p.mesh.position.x = rand(-ARCTIC_RADIUS, ARCTIC_RADIUS);
+          p.mesh.position.z = rand(-ARCTIC_RADIUS, ARCTIC_RADIUS);
+          p.baseX = p.mesh.position.x;
+        }
+      } else if (p.type === 'aurora') {
+        p.mesh.material.opacity = 0.1 + Math.sin(t * p.speed + p.phase) * 0.08;
+        p.mesh.position.y = p.baseY + Math.sin(t * 0.2 + p.phase) * 3;
+      } else if (p.type === 'portalGlow') {
+        p.mesh.material.opacity = 0.25 + Math.sin(t * 2) * 0.15;
+        p.mesh.scale.setScalar(1 + Math.sin(t * 1.5) * 0.1);
+      }
+    }
+  }
+
+  // ===== Arctic Collectibles Update =====
+  if (currentScene === 'arctic') {
+    for (const item of arcticCollectibles) {
+      if (item.collected) {
+        item.respawnTimer -= dt;
+        if (item.respawnTimer <= 0) { item.collected = false; item.mesh.visible = true; }
+      } else {
+        const bob = Math.sin(now / 1000 * 2 + item.bobPhase) * 0.15;
+        item.mesh.position.y = bob;
+        item.mesh.rotation.y += dt * 0.8;
+        const dist = Math.hypot(capy.position.x - item.x, capy.position.z - item.z);
+        if (dist < ARCTIC_COLLECTIBLE_TYPES[item.type].pickupRadius) collectArcticItem(item);
+      }
+    }
+    for (let i = arcticPickupParticles.length - 1; i >= 0; i--) {
+      const p = arcticPickupParticles[i];
+      p.life -= dt;
+      if (p.life <= 0) { scene.remove(p.mesh); arcticPickupParticles.splice(i, 1); continue; }
+      p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
+      p.vy -= 12 * dt;
+      p.mesh.material.opacity = Math.max(0, p.life / 0.8);
+      const s = 0.5 + p.life * 0.5; p.mesh.scale.set(s, s, s);
+    }
+    document.getElementById('arctic-inv').classList.add('show');
+  } else {
+    document.getElementById('arctic-inv').classList.remove('show');
+  }
+
+  // ===== Desert Update =====
+  if (currentScene === 'desert') {
+    const t = now / 1000;
+    // Animate tumbleweeds
+    for (const p of desertParticles) {
+      if (p.type === 'tumbleweed') {
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.z += p.vz * dt;
+        if (Math.abs(p.mesh.position.x) > DESERT_RADIUS) p.mesh.position.x *= -0.9;
+        if (Math.abs(p.mesh.position.z) > DESERT_RADIUS) p.mesh.position.z *= -0.9;
+        p.mesh.rotation.x += p.spin * dt;
+        p.mesh.rotation.y += p.spin * dt * 0.7;
+      } else if (p.type === 'shimmer') {
+        p.mesh.position.y = p.baseY + Math.sin(t * p.speed + p.phase) * 0.3;
+        p.mesh.material.opacity = Math.max(0.01, 0.04 + Math.sin(t * 2 + p.phase) * 0.03);
+      } else if (p.type === 'portalGlow') {
+        p.mesh.material.opacity = 0.25 + Math.sin(t * 2) * 0.15;
+        p.mesh.scale.setScalar(1 + Math.sin(t * 1.5) * 0.1);
+      }
+    }
+    // Update collectibles
+    for (const item of desertCollectibles) {
+      if (item.collected) {
+        item.respawnTimer -= dt;
+        if (item.respawnTimer <= 0) { item.collected = false; item.mesh.visible = true; }
+      } else {
+        const bob = Math.sin(now / 1000 * 2 + item.bobPhase) * 0.15;
+        item.mesh.position.y = bob;
+        item.mesh.rotation.y += dt * 0.8;
+        const dist = Math.hypot(capy.position.x - item.x, capy.position.z - item.z);
+        if (dist < DESERT_COLLECTIBLE_TYPES[item.type].pickupRadius) collectDesertItem(item);
+      }
+    }
+    for (let i = desertPickupParticles.length - 1; i >= 0; i--) {
+      const p = desertPickupParticles[i];
+      p.life -= dt;
+      if (p.life <= 0) { scene.remove(p.mesh); desertPickupParticles.splice(i, 1); continue; }
+      p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
+      p.vy -= 12 * dt;
+      p.mesh.material.opacity = Math.max(0, p.life / 0.8);
+      const s = 0.5 + p.life * 0.5; p.mesh.scale.set(s, s, s);
+    }
+    document.getElementById('desert-inv').classList.add('show');
+  } else {
+    document.getElementById('desert-inv').classList.remove('show');
+  }
+
+
+  // ===== Pizza Quest Update =====
+  if (currentScene === 'jungle') {
+    const distToBaker = Math.hypot(capy.position.x - (BAKER_POS.x + 1), capy.position.z - BAKER_POS.z);
+    if (distToBaker < 6) {
+      bakerEmotion.setEmotion('happy', 2);
+      const angle = Math.atan2(capy.position.x - bakerNPC.position.x, capy.position.z - bakerNPC.position.z);
+      let da = angle - bakerNPC.rotation.y;
+      while (da > Math.PI) da -= Math.PI * 2;
+      while (da < -Math.PI) da += Math.PI * 2;
+      bakerNPC.rotation.y += da * Math.min(1, dt * 3);
+    }
+    bakerEmotion.update(dt, distToBaker >= 6);
+
+    const bakerHintEl = document.getElementById('baker-hint');
+    if (distToBaker < 5 && distToBaker > 2 && pizzaQuestState !== 'baking' && pizzaQuestState !== 'delivering' && pizzaQuestState !== 'feasting') {
+      if (pizzaQuestState === 'inactive' || pizzaQuestState === 'complete') {
+        bakerHintEl.textContent = 'Press F to talk to Chef Cappy!';
+        bakerHintEl.classList.add('show');
+      } else if (pizzaQuestState === 'active' && pizzaCollected.size === PIZZA_INGREDIENTS.length) {
+        bakerHintEl.textContent = 'Press F to deliver ingredients!';
+        bakerHintEl.classList.add('show');
+      } else if (pizzaQuestState === 'active') {
+        bakerHintEl.textContent = 'Collect all ingredients first!';
+        bakerHintEl.classList.add('show');
+      }
+
+      // F key interaction with Chef Cappy
+      if (keys['KeyF'] && !fKeyDown) {
+        fKeyDown = true;
+        if (pizzaQuestState === 'inactive' || pizzaQuestState === 'complete') {
+          if (pizzaQuestState === 'complete') resetPizzaQuest();
+          pizzaQuestState = 'active';
+          spawnPizzaIngredients();
+          updateQuestUI();
+          showBakerSpeech('Help me make a pizza! Find the ingredients in the jungle!', 5);
+          const hint = getIngredientHint();
+          setTimeout(() => showBakerSpeech(hint, 5), 5500);
+          bakerEmotion.setEmotion('happy', 3);
+          playerEmotion.setEmotion('happy', 2);
+        } else if (pizzaQuestState === 'active' && pizzaCollected.size === PIZZA_INGREDIENTS.length) {
+          startBakingSequence();
+          showBakerSpeech('All ingredients collected! Let me bake this pizza!', 3);
+          showToast('Baking pizza...');
+          bakerEmotion.setEmotion('happy', 5);
+        } else if (pizzaQuestState === 'active') {
+          const hint = getIngredientHint();
+          showBakerSpeech(hint, 4);
+        }
+      }
+    } else {
+      bakerHintEl.classList.remove('show');
+    }
+    if (!keys['KeyF']) fKeyDown = false;
+
+    if (pizzaQuestState === 'active') {
+      for (const ingr of PIZZA_INGREDIENTS) {
+        if (ingr.mesh && ingr.mesh.visible && !pizzaCollected.has(ingr.name)) {
+          const d = Math.hypot(capy.position.x - ingr.mesh.position.x, capy.position.z - ingr.mesh.position.z);
+          if (d < 2.5) {
+            pizzaCollected.add(ingr.name);
+            ingr.mesh.visible = false;
+            if (ingr.ring) ingr.ring.visible = false;
+            playPickupJingle();
+            showToast(ingr.icon + ' Found ' + ingr.name + '!');
+            playerEmotion.setEmotion('happy', 2);
+            updateQuestUI();
+          }
+        }
+      }
+    }
+
+    for (const ingr of PIZZA_INGREDIENTS) {
+      if (ingr.mesh && ingr.mesh.visible) {
+        ingr.mesh.position.y = 1 + Math.sin(now / 1000 * 2 + ingr.mesh.position.x) * 0.2;
+        ingr.mesh.rotation.y += dt * 1.2;
+        if (ingr.ring) {
+          ingr.ring.rotation.z += dt * 0.5;
+          ingr.ring.material.opacity = 0.3 + Math.sin(now / 1000 * 3) * 0.15;
+        }
+      }
+    }
+  }
+
+  if (bakerSpeechTimer > 0) {
+    bakerSpeechTimer -= dt;
+    if (bakerSpeechTimer <= 0) {
+      bakerSpeechEl.style.display = 'none';
+    }
+  }
+  // --- Pizza bake & reward timers ---
+  if (pizzaBakeTimer > 0) {
+    pizzaBakeTimer -= dt;
+    if (pizzaBakeTimer <= 0) {
+      pizzaBakeTimer = 0;
+      completePizza();
+    }
+  }
+  if (pizzaRewardTimer > 0) {
+    pizzaRewardTimer -= dt;
+    if (pizzaRewardTimer <= 0) {
+      pizzaRewardTimer = 0;
+      pizzaRewardEl.classList.remove('active');
+      startCarryingPizza();
+    }
+  }
+  if (babyCapyHintTimer > 0) {
+    babyCapyHintTimer -= dt;
+    if (babyCapyHintTimer <= 0) {
+      document.getElementById('baby-capy-hint').classList.remove('show');
+    }
+  }
+
+  // --- Floating pizza follows capybara ---
+  if (pizzaFloatMesh && pizzaCarrying) {
+    pizzaFloatMesh.position.set(capy.position.x, capy.position.y + 2.5, capy.position.z);
+    pizzaFloatMesh.rotation.y += dt * 1.5;
+  }
+
+  // --- Baby capybara proximity check ---
+  if (currentScene === 'jungle' && pizzaQuestState === 'delivering') {
+    const distToBabies = Math.hypot(capy.position.x - BABY_CAPY_SPOT.x, capy.position.z - BABY_CAPY_SPOT.z);
+    if (distToBabies < 4) {
+      startPizzaFeast();
+    }
+    // Directional hint when carrying
+    if (distToBabies > 15) {
+      const angle = Math.atan2(BABY_CAPY_SPOT.z - capy.position.z, BABY_CAPY_SPOT.x - capy.position.x);
+      let dir = '';
+      if (angle > Math.PI * 0.375) dir = 'north';
+      else if (angle > Math.PI * 0.125) dir = 'north-east';
+      else if (angle > -Math.PI * 0.125) dir = 'east';
+      else if (angle > -Math.PI * 0.375) dir = 'south-east';
+      else if (angle > -Math.PI * 0.625) dir = 'south';
+      else if (angle > -Math.PI * 0.875) dir = 'south-west';
+      else dir = 'west';
+    }
+  }
+
+  // --- Baby capybara idle animation ---
+  for (const bc of babyCapyObjects) {
+    bc.walkT += dt * 2;
+    // Gentle body bob
+    if (bc.body) bc.body.position.y = 0.9 + Math.sin(bc.walkT * 0.8) * 0.03;
+    // Gentle leg wiggle
+    if (bc.legs) {
+      const swing = Math.sin(bc.walkT * 0.6) * 0.1;
+      bc.legs[0].rotation.x = swing;
+      bc.legs[1].rotation.x = -swing;
+      bc.legs[2].rotation.x = -swing;
+      bc.legs[3].rotation.x = swing;
+    }
+    bc.emotion.update(dt, true);
+  }
+
+  // --- Baby marker glow animation ---
+  if (window._babyMarker) {
+    window._babyMarker.position.y = 3.5 + Math.sin(now / 1000 * 2) * 0.5;
+    window._babyMarker.material.opacity = 0.4 + Math.sin(now / 1000 * 3) * 0.2;
+  }
+
+  // --- Feast particles ---
+  for (let i = feastParticles.length - 1; i >= 0; i--) {
+    const fp = feastParticles[i];
+    fp.mesh.position.y += fp.vy * dt;
+    fp.mesh.position.x += fp.vx * dt;
+    fp.mesh.position.z += fp.vz * dt;
+    fp.vy -= dt * 0.5;
+    fp.life -= dt;
+    fp.mesh.material.opacity = Math.max(0, fp.life / 2.5);
+    if (fp.life <= 0) {
+      scene.remove(fp.mesh);
+      feastParticles.splice(i, 1);
+    }
+  }
+
+
+  const swing = Math.sin(walkT) * 0.4;
+  legs[0].rotation.x =  swing; legs[3].rotation.x =  swing;
+  legs[1].rotation.x = -swing; legs[2].rotation.x = -swing;
+  body.position.y = 0.9 + Math.abs(Math.sin(walkT * 2)) * 0.05 * (isMoving ? 1 : 0);
+
+  if (toastTimer > 0) {
+    toastTimer -= dt;
+    if (toastTimer <= 0) toastEl.classList.remove('show');
+  }
+
+  playerEmotion.update(dt, !isMoving && onGround && !swimming);
+
+  const camDist = 8;
+  const camHeight = 3.5 + Math.sin(camPitch) * 2;
+  const cx = capy.position.x - Math.sin(camYaw) * camDist;
+  const cz = capy.position.z - Math.cos(camYaw) * camDist;
+  camera.position.lerp(new THREE.Vector3(cx, capy.position.y + camHeight, cz), 0.15);
+  camera.lookAt(capy.position.x, capy.position.y + 1.2, capy.position.z);
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
