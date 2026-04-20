@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Capybara Jungle Adventure</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -333,6 +334,91 @@
     font-size: 22px; font-weight: bold;
     text-shadow: 2px 2px 4px #000; margin-top: 8px;
   }
+
+  /* ===== Mobile Controls ===== */
+  #mobile-controls {
+    display: none;
+    position: fixed;
+    bottom: 0; left: 0; right: 0; top: 0;
+    pointer-events: none;
+    z-index: 200;
+  }
+  @media (pointer: coarse) {
+    #mobile-controls { display: block; }
+    #hud { display: none; }
+  }
+  #joystick-zone {
+    position: absolute;
+    bottom: 24px; left: 24px;
+    width: 140px; height: 140px;
+    pointer-events: all;
+    touch-action: none;
+  }
+  #joystick-outer {
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    border: 3px solid rgba(255,255,255,0.4);
+    position: relative;
+  }
+  #joystick-inner {
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.55);
+    border: 2px solid rgba(255,255,255,0.8);
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  #action-buttons {
+    position: absolute;
+    bottom: 24px; right: 24px;
+    width: 200px; height: 180px;
+    pointer-events: none;
+  }
+  .mob-btn {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    border: 3px solid rgba(255,255,255,0.45);
+    color: #fff;
+    font-weight: bold;
+    font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    pointer-events: all;
+    text-shadow: 1px 1px 3px #000;
+  }
+  .mob-btn.active {
+    background: rgba(255,255,255,0.45);
+    border-color: rgba(255,255,255,0.9);
+  }
+  #btn-jump {
+    width: 76px; height: 76px;
+    right: 0; bottom: 0;
+    background: rgba(255,210,50,0.3);
+    border-color: rgba(255,210,50,0.8);
+    font-size: 20px;
+  }
+  #btn-jump.active { background: rgba(255,210,50,0.6); }
+  #btn-cam-left {
+    width: 54px; height: 54px;
+    right: 132px; bottom: 10px;
+  }
+  #btn-cam-right {
+    width: 54px; height: 54px;
+    right: 68px; bottom: 10px;
+  }
+  #btn-talk {
+    width: 60px; height: 60px;
+    right: 5px; bottom: 90px;
+    background: rgba(80,200,100,0.3);
+    border-color: rgba(80,200,100,0.8);
+  }
+  #btn-talk.active { background: rgba(80,200,100,0.6); }
 </style>
 </head>
 <body>
@@ -447,6 +533,20 @@
   <div id="feast-sub">You shared pizza with the baby capybaras!</div>
 </div>
 
+
+<div id="mobile-controls">
+  <div id="joystick-zone">
+    <div id="joystick-outer">
+      <div id="joystick-inner"></div>
+    </div>
+  </div>
+  <div id="action-buttons">
+    <div class="mob-btn" id="btn-cam-left">&#9664;</div>
+    <div class="mob-btn" id="btn-cam-right">&#9654;</div>
+    <div class="mob-btn" id="btn-talk">Talk</div>
+    <div class="mob-btn" id="btn-jump">&#11014;</div>
+  </div>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -4072,6 +4172,52 @@ const keys = {};
 addEventListener('keydown', e => { keys[e.code] = true; });
 addEventListener('keyup', e => { keys[e.code] = false; });
 let camYaw = 0, camPitch = 0.35;
+
+// ===== Mobile / Touch Controls =====
+(function() {
+  const DEAD = 16, MAX_R = 52;
+  const outer = document.getElementById('joystick-outer');
+  const inner = document.getElementById('joystick-inner');
+  const zone  = document.getElementById('joystick-zone');
+
+  function clearMove() {
+    keys['KeyW'] = keys['KeyS'] = keys['KeyA'] = keys['KeyD'] = false;
+  }
+
+  function applyJoystick(cx, cy) {
+    const r = outer.getBoundingClientRect();
+    const ox = r.left + r.width  / 2;
+    const oy = r.top  + r.height / 2;
+    let dx = cx - ox, dy = cy - oy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > MAX_R) { dx = dx / dist * MAX_R; dy = dy / dist * MAX_R; }
+    inner.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    clearMove();
+    if (dist > DEAD) {
+      if (dy < -DEAD) keys['KeyW'] = true;
+      if (dy >  DEAD) keys['KeyS'] = true;
+      if (dx < -DEAD) keys['KeyA'] = true;
+      if (dx >  DEAD) keys['KeyD'] = true;
+    }
+  }
+
+  zone.addEventListener('touchstart', e => { e.preventDefault(); applyJoystick(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+  zone.addEventListener('touchmove',  e => { e.preventDefault(); applyJoystick(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+  zone.addEventListener('touchend',   e => { e.preventDefault(); clearMove(); inner.style.transform = 'translate(-50%,-50%)'; }, { passive: false });
+  zone.addEventListener('touchcancel',e => { e.preventDefault(); clearMove(); inner.style.transform = 'translate(-50%,-50%)'; }, { passive: false });
+
+  function setupBtn(id, code) {
+    const el = document.getElementById(id);
+    el.addEventListener('touchstart',  e => { e.preventDefault(); keys[code] = true;  el.classList.add('active');    }, { passive: false });
+    el.addEventListener('touchend',    e => { e.preventDefault(); keys[code] = false; el.classList.remove('active'); }, { passive: false });
+    el.addEventListener('touchcancel', e => { e.preventDefault(); keys[code] = false; el.classList.remove('active'); }, { passive: false });
+  }
+
+  setupBtn('btn-jump',      'Space');
+  setupBtn('btn-cam-left',  'KeyQ');
+  setupBtn('btn-cam-right', 'KeyE');
+  setupBtn('btn-talk',      'KeyF');
+})();
 
 // ===== Physics =====
 let velY = 0;
